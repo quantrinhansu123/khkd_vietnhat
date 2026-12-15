@@ -915,14 +915,14 @@ button:active {
   display: grid;
   gap: 10px;
   width: 100%;
-  max-width: 360px;
+  max-width: 440px;
   flex: 1;
   min-width: 0;
 }
 
 .kpi-slider-row {
   display: grid;
-  grid-template-columns: 158px 1fr 48px;
+  grid-template-columns: 158px minmax(0, 1fr) 48px;
   gap: 10px;
   align-items: center;
   font-size: 12.5px;
@@ -952,8 +952,10 @@ button:active {
 }
 
 .kpi-slider-row input[type="range"] {
+  --slider-track-height: 24px;
+  --slider-thumb-size: 30px;
   width: 100%;
-  height: 8px;
+  height: var(--slider-track-height);
   appearance: none;
   -webkit-appearance: none;
   background: linear-gradient(
@@ -961,36 +963,36 @@ button:active {
     var(--track, var(--teal)) 0 var(--fill, 0%),
     #e2e8f0 var(--fill, 0%) 100%
   );
-  border-radius: 999px;
+  border-radius: 0;
   outline: none;
   cursor: pointer;
 }
 
 .kpi-slider-row input[type="range"]::-webkit-slider-runnable-track {
-  height: 8px;
-  border-radius: 999px;
+  height: var(--slider-track-height);
+  border-radius: 0;
   background: transparent;
 }
 
 .kpi-slider-row input[type="range"]::-moz-range-track {
-  height: 8px;
-  border-radius: 999px;
+  height: var(--slider-track-height);
+  border-radius: 0;
   background: #e2e8f0;
   border: none;
 }
 
 .kpi-slider-row input[type="range"]::-moz-range-progress {
-  height: 8px;
-  border-radius: 999px;
+  height: var(--slider-track-height);
+  border-radius: 0;
   background: var(--track, var(--teal));
 }
 
 .kpi-slider-row input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 16px;
-  height: 16px;
-  margin-top: -4px;
+  width: var(--slider-thumb-size);
+  height: var(--slider-thumb-size);
+  margin-top: calc((var(--slider-track-height) - var(--slider-thumb-size)) / 2);
   border-radius: 50%;
   background: var(--track, var(--teal));
   border: 2px solid #fff;
@@ -998,8 +1000,9 @@ button:active {
 }
 
 .kpi-slider-row input[type="range"]::-moz-range-thumb {
-  width: 16px;
-  height: 16px;
+  box-sizing: border-box;
+  width: var(--slider-thumb-size);
+  height: var(--slider-thumb-size);
   border-radius: 50%;
   background: var(--track, var(--teal));
   border: 2px solid #fff;
@@ -1020,7 +1023,7 @@ button:active {
 
   .kpi-sliders {
     width: 100%;
-    max-width: 340px;
+    max-width: 420px;
   }
 
   .kpi-slider-row {
@@ -1204,11 +1207,16 @@ footer {
 
 .pillar-cards {
   display: grid;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   flex: 1;
 }
 
 .pillar-card {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   background: #f4f7fa;
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -1217,6 +1225,87 @@ footer {
   line-height: 1.45;
   color: var(--text);
   transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.pillar-item-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pillar-editor {
+  flex: 1;
+  min-width: 0;
+}
+
+.pillar-editor input {
+  width: 100%;
+  padding: 6px;
+  border: 1px solid #aab2bb;
+  border-radius: 4px;
+  font: inherit;
+}
+
+.pillar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.pillar-actions button {
+  padding: 3px 8px;
+  border: 1px solid #c5ccd3;
+  border-radius: 4px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.pillar-actions button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.pillar-item-menu {
+  flex: none;
+  position: relative;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.pillar-menu-trigger {
+  border: 1px solid transparent;
+  border-radius: 4px;
+  padding: 0 6px;
+  background: transparent;
+  color: inherit;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.pillar-menu-trigger:hover,
+.pillar-menu-trigger[aria-expanded="true"] {
+  border-color: #c5ccd3;
+  background: #fff;
+}
+
+.pillar-menu-options {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 2;
+  flex-direction: column;
+  min-width: 76px;
+  margin: 0;
+  padding: 5px;
+  border: 1px solid #c5ccd3;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 4px 14px #0002;
 }
 
 .pillar-card:hover {

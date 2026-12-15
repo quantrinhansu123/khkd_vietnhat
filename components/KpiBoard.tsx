@@ -1,15 +1,12 @@
 "use client";
 
-import RowActions from "@/components/RowActions";
-import { useMemo, useState, type CSSProperties } from "react";
-import { kpis, type KpiRow } from "@/lib/data";
+import { useEffect, useState, type CSSProperties } from "react";
+import { resourcePillars } from "@/lib/data";
 
-type Row = KpiRow & { id: string };
 type Perspective = (typeof PERSPECTIVES)[number];
 type WeightMap = Record<Perspective, number>;
 type Quarter = "Q1" | "Q2" | "Q3" | "Q4";
 
-const SWOT_OPTS = ["SO", "ST", "WO", "WT"] as const;
 const PERSPECTIVES = [
   "Tài chính",
   "Khách hàng",
@@ -37,33 +34,6 @@ const QUARTER_DEFAULTS: Record<Quarter, WeightMap> = {
   Q3: { "Tài chính": 30, "Khách hàng": 30, "Quy trình": 25, "Phát triển nhân sự": 15 },
   Q4: { "Tài chính": 35, "Khách hàng": 25, "Quy trình": 20, "Phát triển nhân sự": 20 },
 };
-
-function newId() {
-  return `kpi-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-}
-
-function quarterOfMonth(month: number): Quarter {
-  if (month <= 3) return "Q1";
-  if (month <= 6) return "Q2";
-  if (month <= 9) return "Q3";
-  return "Q4";
-}
-
-function seedRowsByQuarter(): Record<Quarter, Row[]> {
-  const base = kpis.map((k) => ({ ...k, id: newId() }));
-  const out: Record<Quarter, Row[]> = { Q1: [], Q2: [], Q3: [], Q4: [] };
-  for (const row of base) {
-    out[quarterOfMonth(row.month)].push({ ...row, id: newId() });
-  }
-  // Quý trống: copy khung KPI với tháng giữa quý
-  for (const q of QUARTERS) {
-    if (out[q.id].length === 0) {
-      const mid = q.months[1];
-      out[q.id] = base.map((r) => ({ ...r, id: newId(), month: mid }));
-    }
-  }
-  return out;
-}
 
 function donutFromWeights(weights: WeightMap): string {
   const total = PERSPECTIVES.reduce((s, p) => s + (weights[p] || 0), 0);
@@ -111,8 +81,29 @@ function allocateWeight(
 }
 
 export default function KpiBoard() {
-  const [selected, setSelected] = useState<Quarter>("Q1");
-  const [rowsByQuarter, setRowsByQuarter] = useState(seedRowsByQuarter);
+  const [ready, setReady] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const [message, setMessage] = useState("");
+  const [selected, setSelected] = useState<Quarter | null>(null);
+  const [resourceItems, setResourceItems] = useState<Record<string, string[]> | null>(null);
+  const [resourceError, setResourceError] = useState(false);
+
+  useEffect(() => {
+    if (!selected) return;
+    const controller = new AbortController();
+    fetch("/api/bsc-resource-pillars", { signal: controller.signal, cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) throw new Error();
+        const rows: { pillar: string; items: string[] }[] = await response.json();
+        setResourceItems(Object.fromEntries(rows.map(({ pillar, items }) => [pillar, items])));
+        setResourceError(false);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setResourceError(true);
+      });
+    return () => controller.abort();
+  }, [selected]);
   const [quarterWeights, setQuarterWeights] = useState<Record<Quarter, WeightMap>>(
     () => ({
       Q1: { ...QUARTER_DEFAULTS.Q1 },
@@ -122,34 +113,36 @@ export default function KpiBoard() {
     })
   );
 
-  const activeQuarter = useMemo(
-    () => QUARTERS.find((q) => q.id === selected)!,
-    [selected]
-  );
-  const rows = rowsByQuarter[selected];
-
-  const tableHint = useMemo(() => {
-    const map: WeightMap = {
-      "Tài chính": 0,
-      "Khách hàng": 0,
-      "Quy trình": 0,
-      "Phát triển nhân sự": 0,
-    };
-    for (const r of rows) {
-      if ((PERSPECTIVES as readonly string[]).includes(r.perspective)) {
-        map[r.perspective as Perspective] += Number(r.weight) || 0;
+  useEffect(() => {
+    void (async () => {
+      try {
+        const response = await fetch("/api/bsc-weights", { cache: "no-store" });
+        if (!response.ok) throw new Error();
+        setQuarterWeights(await response.json());
+        setReady(true);
+      } catch {
+        setMessage("Không tải được trọng số từ Supabase.");
       }
-    }
-    return map;
-  }, [rows]);
+    })();
+  }, []);
 
-  function update<K extends keyof KpiRow>(id: string, key: K, value: KpiRow[K]) {
-    setRowsByQuarter((prev) => ({
-      ...prev,
-      [selected]: prev[selected].map((r) =>
-        r.id === id ? { ...r, [key]: value } : r
-      ),
-    }));
+  async function saveWeights() {
+    setSaving(true);
+    setMessage("");
+    try {
+      const response = await fetch("/api/bsc-weights", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(quarterWeights),
+      });
+      if (!response.ok) throw new Error();
+      setDirty(false);
+      setMessage("Đã lưu trọng số trên Supabase.");
+    } catch {
+      setMessage("Không lưu được trọng số. Vui lòng thử lại.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   function setQuarterPerspective(
@@ -157,46 +150,18 @@ export default function KpiBoard() {
     perspective: Perspective,
     raw: number
   ) {
+    setDirty(true);
+    setMessage("");
     setQuarterWeights((prev) => ({
       ...prev,
       [quarter]: allocateWeight(prev[quarter], perspective, raw),
     }));
   }
 
-  function addRow() {
-    setRowsByQuarter((prev) => ({
-      ...prev,
-      [selected]: [
-        ...prev[selected],
-        {
-          id: newId(),
-          swot: "SO",
-          perspective: "Tài chính",
-          name: "KPI mới",
-          target: 0,
-          unit: "%",
-          weight: 5,
-          month: activeQuarter.months[0],
-          lowerIsBetter: false,
-        },
-      ],
-    }));
-  }
-
-  function removeRow(id: string) {
-    setRowsByQuarter((prev) => ({
-      ...prev,
-      [selected]: prev[selected].filter((r) => r.id !== id),
-    }));
-  }
-
   return (
     <section id="kpi">
       <h2>03 / Bảng điểm BSC và KPI</h2>
-      <p>
-        Chọn từng quý để xem biểu đồ và bảng KPI của quý đó. Kéo thanh để chỉnh
-        trọng số viễn cảnh.
-      </p>
+      <p>Chọn một quý để xem chi tiết các nguồn lực. Kéo thanh để chỉnh trọng số viễn cảnh.</p>
 
       <div className="kpi-quarter-grid">
         {QUARTERS.map((q) => {
@@ -218,7 +183,8 @@ export default function KpiBoard() {
                   setSelected(q.id);
                 }
               }}
-              aria-pressed={active}
+              aria-expanded={active}
+              aria-controls={active ? "kpi-resource-details" : undefined}
             >
               <div className="kpi-quarter-head">
                 <h3>{q.label}</h3>
@@ -251,6 +217,7 @@ export default function KpiBoard() {
                         </span>
                         <input
                           type="range"
+                          disabled={!ready || saving}
                           min={0}
                           max={100}
                           step={1}
@@ -280,161 +247,54 @@ export default function KpiBoard() {
           );
         })}
       </div>
-
-      <div className="kpi-quarter-table">
-        <h3 className="kpi-table-title">KPI {activeQuarter.label}</h3>
-        <p className="temple-note" style={{ marginTop: 0 }}>
-          Tháng trong quý: T{activeQuarter.months.join(", T")}. Trọng số bảng:
-          Tài chính {Math.round(tableHint["Tài chính"])}% · Khách hàng{" "}
-          {Math.round(tableHint["Khách hàng"])}% · Quy trình{" "}
-          {Math.round(tableHint["Quy trình"])}% · Phát triển nhân sự{" "}
-          {Math.round(tableHint["Phát triển nhân sự"])}%.
-        </p>
-
-        <div className="scroll">
-          <table className="kpi-edit-table">
-            <thead>
-              <tr>
-                <th>SWOT</th>
-                <th>Viễn cảnh</th>
-                <th>KPI</th>
-                <th>Tháng KH</th>
-                <th>Mục tiêu</th>
-                <th>Đơn vị</th>
-                <th>Trọng số %</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.id}>
-                  <td>
-                    <select
-                      className="kaizen-select"
-                      value={row.swot}
-                      aria-label={`SWOT ${row.name}`}
-                      onChange={(e) => update(row.id, "swot", e.target.value)}
-                    >
-                      {SWOT_OPTS.map((s) => (
-                        <option key={s} value={s}>
-                          {s}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                  <td>
-                    <select
-                      className="kaizen-select"
-                      value={row.perspective}
-                      aria-label={`Viễn cảnh ${row.name}`}
-                      onChange={(e) =>
-                        update(row.id, "perspective", e.target.value)
-                      }
-                    >
-                      {PERSPECTIVES.map((p) => (
-                        <option key={p} value={p}>
-                          {p}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                  <td>
-                    <input
-                      type="text"
-                      className="kaizen-input"
-                      value={row.name}
-                      aria-label="Tên KPI"
-                      onChange={(e) => update(row.id, "name", e.target.value)}
-                    />
-                  </td>
-                  <td>
-                    <select
-                      className="kaizen-select kpi-month"
-                      value={row.month}
-                      aria-label={`Tháng kế hoạch ${row.name}`}
-                      onChange={(e) =>
-                        update(row.id, "month", Number(e.target.value) || activeQuarter.months[0])
-                      }
-                    >
-                      {activeQuarter.months.map((m) => (
-                        <option key={m} value={m}>
-                          T{m}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                  <td>
-                    <div className="kpi-target-edit">
-                      <select
-                        className="kaizen-select kpi-op"
-                        value={row.lowerIsBetter ? "≤" : "≥"}
-                        aria-label="Toán tử mục tiêu"
-                        onChange={(e) =>
-                          update(row.id, "lowerIsBetter", e.target.value === "≤")
-                        }
-                      >
-                        <option value="≥">≥</option>
-                        <option value="≤">≤</option>
-                      </select>
-                      <input
-                        type="number"
-                        step="any"
-                        value={row.target}
-                        aria-label="Giá trị mục tiêu"
-                        onChange={(e) =>
-                          update(row.id, "target", Number(e.target.value) || 0)
-                        }
-                      />
-                    </div>
-                  </td>
-                  <td>
-                    <input
-                      type="text"
-                      className="kaizen-input"
-                      value={row.unit}
-                      placeholder="%, tỷ…"
-                      aria-label="Đơn vị"
-                      onChange={(e) => update(row.id, "unit", e.target.value)}
-                    />
-                  </td>
-                  <td>
-                    <input
-                      type="number"
-                      step="any"
-                      min={0}
-                      value={row.weight}
-                      aria-label="Trọng số"
-                      onChange={(e) =>
-                        update(row.id, "weight", Number(e.target.value) || 0)
-                      }
-                    />
-                  </td>
-                  <td>
-                    <RowActions>
-                      <button
-                        type="button"
-                        className="bcg-del"
-                        aria-label={`Xóa ${row.name}`}
-                        onClick={() => removeRow(row.id)}
-                        disabled={rows.length <= 1}
-                      >
-                        Xóa
-                      </button>
-                    </RowActions>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        <button type="button" onClick={addRow}>
-          + Thêm KPI {activeQuarter.label}
+      {selected && (
+        <section id="kpi-resource-details" aria-labelledby="kpi-resource-heading">
+          <h3 id="kpi-resource-heading">
+            Chi tiết các nguồn lực · {QUARTERS.find((quarter) => quarter.id === selected)?.label}
+          </h3>
+          {resourceError && <p role="status">Không tải được dữ liệu Supabase. Bảng hiển thị các mục mặc định nếu chưa có dữ liệu đã tải.</p>}
+          {!resourceItems && !resourceError ? <p role="status">Đang tải nguồn lực…</p> : (
+            <div className="scroll">
+              <table className="kaizen-table" aria-labelledby="kpi-resource-heading">
+                <thead>
+                  <tr>
+                    <th scope="col">Trụ cột</th>
+                    <th scope="col">Quy mô / mục tiêu</th>
+                    <th scope="col">Chi tiết</th>
+                    <th scope="col">Viễn cảnh và trọng số quý</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {resourcePillars.map((pillar) => {
+                    const items = resourceItems?.[pillar.name] ?? pillar.detail;
+                    return (
+                      <tr key={pillar.name}>
+                        <th scope="row">{pillar.name}</th>
+                        <td>{pillar.figure}</td>
+                        <td>{items.length ? <ul>{items.map((item, index) => <li key={index}>{item}</li>)}</ul> : "—"}</td>
+                        <td>
+                          {pillar.feeds.map((feed) => {
+                            const perspective = feed === "Phát triển" ? "Phát triển nhân sự" : feed;
+                            const weight = Math.round(quarterWeights[selected][perspective] * 10) / 10;
+                            return <div key={feed}>{perspective} · {weight}%</div>;
+                          })}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      )}
+      <div className="cf-toolbar" style={{ marginTop: 14 }}>
+        <button type="button" onClick={() => void saveWeights()} disabled={!ready || !dirty || saving}>
+          {saving ? "Đang lưu…" : "Lưu trọng số"}
         </button>
-        <button type="button" onClick={() => window.print()}>
-          In báo cáo / PDF
-        </button>
+        <span role="status">{message || (dirty ? "Có thay đổi chưa lưu." : "")}</span>
       </div>
+
     </section>
   );
 }
