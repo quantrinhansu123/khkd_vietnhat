@@ -1273,7 +1273,6 @@ export const navLinks = [
   { href: "/khach-hang", label: "Khách hàng" },
   { href: "/bo-quy-trinh", label: "Bộ quy trình app" },
   { href: "/doi-thu", label: "Đối thủ" },
-  { href: "/nghien-cuu-doi-thu", label: "Nghiên cứu đối thủ" },
   { href: "/hanh-dong", label: "Hành động" },
   { href: "/tien-do", label: "Tiến độ" },
   { href: "/cong-viec-phong", label: "Công việc phòng" },

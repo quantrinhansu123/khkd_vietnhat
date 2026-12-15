@@ -1,71 +1,42 @@
-import AidaTouchpoints from "@/components/AidaTouchpoints";
-import BcgMatrix from "@/components/BcgMatrix";
-import Business6P from "@/components/Business6P";
-import CompetitorAnalysis from "@/components/CompetitorAnalysis";
-import CustomerApproach from "@/components/CustomerApproach";
-import CustomerFunnel from "@/components/CustomerFunnel";
-import KaizenJournal from "@/components/KaizenJournal";
-import SmartProcess from "@/components/SmartProcess";
-import SwotMatrix from "@/components/SwotMatrix";
-import { tows } from "@/lib/data";
+﻿const modules = [
+  ["BHTY", "Tiếp cận khách hàng theo bốn bước Biết, Hiểu, Tin và Yêu."],
+  ["AIDA", "Xây dựng điểm chạm qua bốn giai đoạn: thu hút, tạo quan tâm, khơi gợi mong muốn và thúc đẩy hành động."],
+  ["Phễu khách hàng", "Mô tả hành trình từ nhận biết, hỏi hàng, tư vấn và báo giá đến mua hàng và mua lại."],
+  ["Khung 6P", "Rà soát các yếu tố cần phối hợp khi xây dựng phương án kinh doanh."],
+  ["SWOT", "Nhận diện điểm mạnh, điểm yếu, cơ hội và thách thức."],
+  ["TOWS", "Kết hợp các yếu tố SWOT để đề xuất hướng hành động."],
+  ["Phân tích đối thủ", "So sánh sản phẩm, giá, kênh bán và điểm khác biệt trên thị trường."],
+  ["SMART", "Xác định mục tiêu cụ thể, đo được, khả thi, phù hợp và có thời hạn."],
+  ["Kaizen", "Ghi nhận vấn đề, đề xuất cải tiến và đánh giá kết quả."],
+] as const;
+
+const groups = [
+  { title: "Quy trình", items: ["Kaizen", "SWOT", "TOWS", "SMART"] },
+  { title: "Khách hàng", items: ["AIDA", "BHTY", "Phễu khách hàng"] },
+  { title: "MKT", items: ["Khung 6P", "Phân tích đối thủ"] },
+];
 
 export default function ProcessKitPage() {
   return (
-    <div
-      id="product-kit"
-      className="product-kit"
-      role="region"
-      aria-labelledby="product-kit-title"
-    >
+    <div id="product-kit" className="product-kit" role="region" aria-labelledby="product-kit-title">
       <div className="product-kit-head">
-        <small>Deliverable sản phẩm</small>
-        <h2 id="product-kit-title">
-          Sản phẩm nhận được bộ quy trình vận hành bằng app
-        </h2>
-        <p>
-          Gói công cụ trong app: tiếp cận khách hàng, AIDA, phễu khách hàng,
-          khung 6P, SWOT, TOWS, BCG, phân tích đối thủ, SMART và nhật
-          ký Kaizen — vận hành thống nhất trên một hệ thống.
-        </p>
-        <div className="product-kit-toc">
-          <a href="#approach">Tiếp cận KH</a>
-          <a href="#aida">AIDA</a>
-          <a href="#pheu">Phễu khách hàng</a>
-          <a href="#six-p">6P</a>
-          <a href="#swot">SWOT</a>
-          <a href="#tows">TOWS</a>
-          <a href="#bcg">BCG khách hàng</a>
-          <a href="#doi-thu">Phân tích đối thủ</a>
-          <a href="#smart">SMART</a>
-          <a href="#kaizen">Nhật ký Kaizen</a>
-        </div>
+        <h2 id="product-kit-title">Giới thiệu bộ quy trình vận hành</h2>
+        <p>Các phương pháp tham khảo để xây dựng kế hoạch kinh doanh, tiếp cận khách hàng và cải tiến quy trình.</p>
       </div>
-
       <div className="product-kit-body">
-        <CustomerApproach />
-        <AidaTouchpoints />
-        <CustomerFunnel />
-        <Business6P />
-
-        <SwotMatrix />
-
-        <section id="tows">
-          <h2>05 / Ma trận chiến lược TOWS</h2>
-          <div className="grid">
-            {tows.map((block) => (
-              <div className={`tile ${block.tone}`} key={block.code}>
-                <h3>{block.code}</h3>
-                <b>{block.strategy}</b>
-                <p>{block.actions}</p>
-              </div>
-            ))}
+        {groups.map(({ title, items }) => (
+          <div key={title} style={{ marginBottom: 20 }}>
+            <h3>{title}</h3>
+            <div className="grid">
+              {items.map((name) => (
+                <article className="tile" key={name}>
+                  <h4 style={{ margin: "0 0 8px" }}>{name}</h4>
+                  <p style={{ margin: 0 }}>{modules.find(([label]) => label === name)?.[1]}</p>
+                </article>
+              ))}
+            </div>
           </div>
-        </section>
-
-        <BcgMatrix />
-        <CompetitorAnalysis />
-        <SmartProcess />
-        <KaizenJournal />
+        ))}
       </div>
     </div>
   );

@@ -135,7 +135,7 @@ export default function CostOverview() {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const item = String(data.get("item") ?? "").trim();
-    const value = Number(data.get("amount"));
+    const value = Number(String(data.get("amount") ?? "").replaceAll(".", "").replace(",", "."));
     if (!item || !Number.isFinite(value) || value <= 0) {
       setEntryError("Nhập tên khoản mục và số tiền lớn hơn 0.");
       return;
@@ -178,30 +178,6 @@ export default function CostOverview() {
   return (
     <section id="cost-overview">
       <h2>Tổng quan cơ cấu chi phí</h2>
-      <p>
-        Ngân sách KD số (triệu đồng). Chi tiết đầy đủ tại tab{" "}
-        <Link href="/co-cau-chi-phi">Cơ cấu chi phí</Link>.
-      </p>
-
-      <div className="cost-period-bar">
-        <div className="cost-period-switch" role="group" aria-label="Xem chi phí theo kỳ">
-          {([["month", "Tháng"], ["quarter", "Quý"], ["year", "Năm"]] as const).map(([value, label]) => (
-            <button key={value} type="button" aria-pressed={period === value} onClick={() => {
-              setPeriod(value);
-              setSelectedPeriod(1);
-            }}>{label}</button>
-          ))}
-        </div>
-        {!yearly && <select className="kaizen-select" aria-label="Kỳ chi phí" value={selectedPeriod}
-          onChange={(event) => setSelectedPeriod(Number(event.target.value))}>
-          {Array.from({ length: period === "quarter" ? 4 : 12 }, (_, index) => (
-            <option key={index + 1} value={index + 1}>{period === "quarter" ? "Quý" : "Tháng"} {index + 1}</option>
-          ))}
-        </select>}
-      </div>
-      <p>{allocationError ? "Không đọc được dữ liệu phân bổ chi phí." : period === "month"
-        ? "Số tiền đã nhập cho tháng đang chọn."
-        : "Chi vận hành dùng số đã nhập từng tháng. Tháng còn trống dùng mức nhập gần nhất theo thứ tự tháng hoặc mức bình quân ngân sách. Đầu tư một lần chỉ cộng số đã nhập."}</p>
 
       <div className="grid cost-summary-grid">
         <div className="tile">
@@ -218,7 +194,22 @@ export default function CostOverview() {
         </div>
       </div>
 
-      <div className="cf-toolbar" style={{ marginTop: 14 }}>
+      <h3 className="overview-detail-title">Chi phí chi tiết 2027</h3>
+      <div className="overview-table-toolbar">
+        <select className="kaizen-select" aria-label="Xem chi phí theo" value={period} onChange={(event) => {
+          setPeriod(event.target.value as typeof period);
+          setSelectedPeriod(1);
+        }}>
+          <option value="month">Theo tháng</option>
+          <option value="quarter">Theo quý</option>
+          <option value="year">Theo năm</option>
+        </select>
+          {!yearly && <select className="kaizen-select" aria-label="Kỳ chi phí" value={selectedPeriod}
+            onChange={(event) => setSelectedPeriod(Number(event.target.value))}>
+            {Array.from({ length: period === "quarter" ? 4 : 12 }, (_, index) => (
+              <option key={index + 1} value={index + 1}>{period === "quarter" ? "Quý" : "Tháng"} {index + 1}</option>
+            ))}
+        </select>}
         {period === "month" && <button type="button" disabled={!ready} onClick={() => entryDialog.current?.showModal()}>
           + Thêm khoản chi
         </button>}
@@ -253,7 +244,16 @@ export default function CostOverview() {
             <option value="recurring">Vận hành</option>
             <option value="one-off">Đầu tư một lần</option>
           </select></label></p>
-          <p><label>Số tiền (triệu đồng) <input className="kaizen-input" name="amount" type="number" min="0" step="any" defaultValue={editingExpense ? monthAmounts[editingExpense.id] : undefined} required /></label></p>
+          <p><label>Số tiền (triệu đồng) <input className="kaizen-input" name="amount" type="text" inputMode="decimal"
+            defaultValue={editingExpense && monthAmounts[editingExpense.id] !== undefined
+              ? monthAmounts[editingExpense.id].toLocaleString("vi-VN", { maximumFractionDigits: 20 })
+              : undefined}
+            onChange={(event) => {
+              const input = event.currentTarget;
+              const [whole, ...decimals] = input.value.replace(/[^\d,]/g, "").split(",");
+              const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+              input.value = decimals.length ? `${grouped},${decimals.join("")}` : grouped;
+            }} required /></label></p>
           <p><label>Ghi chú <textarea className="kaizen-input" name="note" rows={3} defaultValue={editingExpense?.note} /></label></p>
           {entryError && <p role="alert">{entryError}</p>}
           <div className="cost-modal-actions">
@@ -282,7 +282,7 @@ export default function CostOverview() {
         </p>
       )}
 
-      <div className="scroll" style={{ marginTop: 10 }}>
+      <div className="scroll overview-table-wrap">
         <table className="kaizen-table cost-edit-table">
           <thead>
             <tr>
@@ -394,6 +394,16 @@ export default function CostOverview() {
             </tr>
           </tfoot>
         </table>
+      </div>
+
+      <div className="overview-table-note">
+        <p>{allocationError ? "Không đọc được dữ liệu phân bổ chi phí." : period === "month"
+          ? "Số tiền đã nhập cho tháng đang chọn."
+          : "Chi vận hành dùng số đã nhập từng tháng. Tháng còn trống dùng mức nhập gần nhất theo thứ tự tháng hoặc mức bình quân ngân sách. Đầu tư một lần chỉ cộng số đã nhập."}</p>
+      <p>
+        Ngân sách KD số (triệu đồng). Chi tiết đầy đủ tại tab{" "}
+        <Link href="/co-cau-chi-phi">Cơ cấu chi phí</Link>.
+      </p>
       </div>
 
       {detailRow && (

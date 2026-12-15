@@ -1,29 +1,39 @@
 import { NextRequest, NextResponse } from "next/server";
+import { createHash, timingSafeEqual } from "node:crypto";
 import { db } from "@/lib/db";
 
 const fields = ["ho_ten","so_dien_thoai","email","ten_cong_ty","nguon","nhu_cau","nguoi_phu_trach","trang_thai","hen_lien_he_lai","ghi_chu"];
 const statuses = ["Mới", "Đã liên hệ", "Đang tư vấn", "Đang theo dõi", "Không phù hợp"];
 const error = (message: string, status: number) => NextResponse.json({ error: message }, { status });
+const digest = (value: string) => createHash("sha256").update(value).digest();
 
 function allowed(request: NextRequest) {
   const host = request.headers.get("host") ?? "";
   const origin = request.headers.get("origin");
-  return /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host)
-    && (!origin || origin === `http://${host}` || origin === `https://${host}`);
+  if (process.env.NODE_ENV === "development" && /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host)
+    && (!origin || origin === `http://${host}` || origin === `https://${host}`)) return true;
+  const token = process.env.LEAD_ACCESS_TOKEN;
+  const authorization = request.headers.get("authorization");
+  return Boolean(token && token.length >= 32 && authorization
+    && timingSafeEqual(digest(authorization), digest(`Bearer ${token}`)));
+}
+
+function accessError() {
+  return error("Cần mã truy cập để quản lý Lead.", 401);
 }
 
 export async function GET(request: NextRequest) {
-  if (!allowed(request)) return error("Chỉ hỗ trợ truy cập trên máy cục bộ.", 403);
+  if (!allowed(request)) return accessError();
   try {
     const result = await db.query("SELECT * FROM public.leads ORDER BY created_at DESC, id");
-    return NextResponse.json(result.rows);
+    return NextResponse.json(result.rows, { headers: { "Cache-Control": "private, no-store" } });
   } catch {
     return error("Không tải được danh sách lead.", 500);
   }
 }
 
 export async function POST(request: NextRequest) {
-  if (!allowed(request)) return error("Yêu cầu không được phép.", 403);
+  if (!allowed(request)) return accessError();
   const body = await request.json().catch(() => null);
   if (!body || typeof body !== "object") return error("Dữ liệu không hợp lệ.", 400);
   const id = body.id;

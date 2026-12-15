@@ -193,89 +193,93 @@ body::before {
   background-size: 32px 32px;
 }
 
-header {
+.site-header {
   position: relative;
-  overflow: hidden;
-  background: linear-gradient(135deg, #000 0%, #141414 55%, #2a0507 100%);
-  color: #fff;
-  padding: calc(var(--space) * 4) 4%;
-}
-
-header::after {
-  content: "";
-  position: absolute;
-  right: -6%;
-  top: -30%;
-  width: 42%;
-  height: 160%;
-  background: radial-gradient(circle, rgba(237, 28, 36, 0.35), transparent 68%);
-  pointer-events: none;
+  background: linear-gradient(105deg, #fff 45%, #faf5f5);
+  color: #16181d;
+  border-top: 4px solid #df1e28;
+  border-bottom: 1px solid #e6e8ec;
+  padding: clamp(18px, 3vw, 36px) 4%;
 }
 
 .header-inner {
-  position: relative;
-  z-index: 1;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 20px 28px;
+  gap: clamp(16px, 3vw, 42px);
+}
+
+.header-brand {
+  display: grid;
+  align-content: center;
+  flex: none;
+  width: clamp(104px, 14vw, 176px);
+  height: clamp(55px, 6vw, 82px);
+  overflow: hidden;
+  background: #fff;
 }
 
 .header-logo {
-  flex: none;
+  display: block;
   height: auto;
-  width: min(220px, 55vw);
-  background: #fff;
-  border-radius: 8px;
-  padding: 10px 14px;
+  width: 100%;
 }
 
 .header-copy {
-  flex: 1;
-  min-width: 220px;
-  container-type: inline-size;
+  min-width: 0;
+  padding-left: clamp(16px, 3vw, 42px);
+  border-left: 1px solid #dddfe4;
 }
 
-header small {
-  display: inline-block;
-  letter-spacing: 0.14em;
+.site-header small {
+  display: block;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  font-size: 11px;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.72);
-  margin-bottom: 8px;
+  font-size: 0.7rem;
+  font-weight: 750;
+  color: #ae1720;
+  margin-bottom: 7px;
 }
 
-header h1 {
+.site-header h1 {
   margin: 0;
   font-family: var(--font-display), Literata, Georgia, serif;
-  font-size: min(2.35rem, 5cqi);
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
-  max-width: none;
-  white-space: nowrap;
+  font-size: clamp(1.35rem, 3.2vw, 2.9rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.12;
 }
 
-header p {
-  margin: 10px 0 0;
-  max-width: 42ch;
-  color: rgba(255, 255, 255, 0.78);
-  font-size: 15px;
-}
-
-.tab-nav {
+.grouped-nav {
   position: sticky;
   top: 0;
   z-index: 20;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+.nav-group-switch {
+  display: flex;
+  gap: 6px;
+  padding: 8px 3%;
+  border-bottom: 1px solid var(--line);
+}
+
+.nav-group-switch button {
+  padding: 7px 14px;
+}
+
+.nav-group-switch button[aria-pressed="false"] {
+  background: transparent;
+  color: var(--ink);
+  box-shadow: none;
+}
+
+.tab-nav {
   display: flex;
   gap: 4px;
   flex-wrap: nowrap;
   overflow-x: auto;
-  padding: 10px 3% 0;
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--line);
+  padding: 4px 3% 0;
   scrollbar-width: thin;
 }
 
@@ -384,6 +388,37 @@ h3 {
 .cost-summary-grid {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
 }
+
+.overview-panels .cost-summary-grid .tile { container-type: inline-size; }
+.overview-panels .cost-summary-grid .big {
+  font-size: clamp(0.95rem, 11cqi, 1.55rem);
+  line-height: 1.25;
+}
+
+.overview-detail-title { margin: 24px 0 8px; }
+
+.overview-table-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.overview-table-toolbar .kaizen-select { width: auto; min-width: 105px; }
+.overview-table-toolbar > button { margin-left: auto; }
+.overview-table-wrap { margin-top: 12px; }
+#cost-overview .cost-edit-table thead th { white-space: nowrap; }
+.overview-table-note { margin-top: 12px; color: var(--muted); font-size: 0.875rem; }
+.overview-table-note p { margin: 4px 0; }
+.target-month-fields { display: grid; gap: 10px; }
+.target-month-fields label {
+  display: grid;
+  grid-template-columns: 5rem minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+.target-month-fields input.kaizen-input { width: 100%; min-width: 0; }
 
 .row-actions-trigger {
   min-width: 36px;

@@ -8,7 +8,7 @@ export default function OverviewPage() {
       <div className="overview-panels">
         <section id="overview">
           <h2>Tổng quan mục tiêu</h2>
-          <div className="grid">
+          <div className="grid cost-summary-grid">
             {overview.map((item) => (
               <div className="tile" key={item.label}>
                 <small>{item.label}</small>

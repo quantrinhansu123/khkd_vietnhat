@@ -11,16 +11,23 @@ const fields = {
 };
 const statuses = ["Mới", "Đã liên hệ", "Đang tư vấn", "Đang theo dõi", "Không phù hợp"];
 const columns = ["ho_ten", "so_dien_thoai", "ten_cong_ty", "nguon", "trang_thai"] as const;
-type Lead = { id: string } & Record<keyof typeof fields, string | null>;
+type Lead = { id: string; created_at: string } & Record<keyof typeof fields, string | null>;
+const createdDate = new Intl.DateTimeFormat("vi-VN", {
+  day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Asia/Ho_Chi_Minh",
+});
 
-async function api(payload?: object) {
-  const response = await fetch("/api/lead", payload && {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
+async function api(token: string, payload?: object) {
+  const headers = new Headers();
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  if (payload) headers.set("Content-Type", "application/json");
+  const response = await fetch("/api/lead", {
+    method: payload ? "POST" : "GET",
+    headers,
+    body: payload ? JSON.stringify(payload) : undefined,
+    cache: "no-store",
   });
   const data = await response.json();
-  if (!response.ok) throw new Error(data.error);
+  if (!response.ok) throw Object.assign(new Error(data.error), { status: response.status });
   return data;
 }
 
@@ -34,14 +41,26 @@ export default function Leads() {
   const [rows, setRows] = useState<Lead[]>([]);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [needsAccess, setNeedsAccess] = useState(false);
+  const token = useRef("");
   const [error, setError] = useState("");
   const [editor, setEditor] = useState<{ row?: Lead; view?: boolean } | null>(null);
   const modal = useRef<HTMLDialogElement>(null);
 
-  useEffect(() => {
-    void api().then((data) => { setRows(data); setReady(true); })
-      .catch((err) => setError(err.message));
-  }, []);
+  async function load(accessToken: string) {
+    setError("");
+    try {
+      setRows(await api(accessToken));
+      token.current = accessToken;
+      setNeedsAccess(false);
+      setReady(true);
+    } catch (err) {
+      setNeedsAccess((err as { status?: number }).status === 401);
+      setError(err instanceof Error ? err.message : "Không tải được danh sách lead.");
+    }
+  }
+
+  useEffect(() => { void load(""); }, []);
 
   useEffect(() => {
     if (editor) modal.current?.showModal();
@@ -56,7 +75,7 @@ export default function Leads() {
     setBusy(true);
     setError("");
     try {
-      const row: Lead = await api({ ...values, id: editor?.row?.id });
+      const row: Lead = await api(token.current, { ...values, id: editor?.row?.id });
       setRows((previous) => editor?.row ? previous.map((lead) => lead.id === row.id ? row : lead) : [row, ...previous]);
       modal.current?.close();
     } catch (err) {
@@ -71,7 +90,7 @@ export default function Leads() {
     setBusy(true);
     setError("");
     try {
-      await api({ id: row.id, remove: true });
+      await api(token.current, { id: row.id, remove: true });
       setRows((previous) => previous.filter((lead) => lead.id !== row.id));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Không xóa được lead.");
@@ -83,16 +102,27 @@ export default function Leads() {
   return (
     <section>
       <h2>Danh sách Lead</h2>
+      {needsAccess && <form onSubmit={async (event) => {
+        event.preventDefault();
+        const code = String(new FormData(event.currentTarget).get("access") ?? "").trim();
+        if (busy || !code) return;
+        setBusy(true);
+        try { await load(code); } finally { setBusy(false); }
+      }}>
+        <p><label>Mã truy cập Lead <input className="kaizen-input" type="password" name="access" required /></label></p>
+        <button type="submit" disabled={busy}>Mở danh sách</button>
+      </form>}
       <button type="button" disabled={!ready || busy} onClick={() => { setError(""); setEditor({}); }}>Thêm lead</button>
       {error && !editor && <p role="alert">{error}</p>}
       <div className="scroll" style={{ marginTop: 16 }}>
         <table className="kaizen-table">
-          <thead><tr>{columns.map((key) => <th key={key} scope="col">{fields[key]}</th>)}<th scope="col">Thao tác</th></tr></thead>
+          <thead><tr>{columns.map((key) => <th key={key} scope="col">{fields[key]}</th>)}<th scope="col">Ngày tạo</th><th scope="col">Thao tác</th></tr></thead>
           <tbody>
-            {!rows.length && <tr><td colSpan={columns.length + 1}>{ready ? "Chưa có lead." : error ? "Không tải được dữ liệu." : "Đang tải…"}</td></tr>}
+            {!rows.length && <tr><td colSpan={columns.length + 2}>{ready ? "Chưa có lead." : error ? "Không tải được dữ liệu." : "Đang tải…"}</td></tr>}
             {rows.map((row) => (
               <tr key={row.id}>
                 {columns.map((key) => <td key={key}>{row[key] || "—"}</td>)}
+                <td style={{ whiteSpace: "nowrap" }}><time dateTime={row.created_at}>{createdDate.format(new Date(row.created_at))}</time></td>
                 <td style={{ whiteSpace: "nowrap" }}>
                   <RowActions>
                     <button type="button" disabled={busy} onClick={() => { setError(""); setEditor({ row, view: true }); }}>Xem</button>

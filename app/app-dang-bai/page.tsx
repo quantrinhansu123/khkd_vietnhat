@@ -1,5 +1,7 @@
 import AutoPost from "@/components/AutoPost";
 import DealerDetect from "@/components/DealerDetect";
+import CompetitorResearch from "@/components/CompetitorResearch";
+import PostAnalysis from "@/components/PostAnalysis";
 
 export default function AutoPostPage() {
   return (
@@ -11,6 +13,8 @@ export default function AutoPostPage() {
           lý trên nhóm Facebook ngành.
         </p>
       </section>
+      <CompetitorResearch />
+      <PostAnalysis />
       <AutoPost />
       <DealerDetect />
     </>

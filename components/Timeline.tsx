@@ -1,7 +1,7 @@
 "use client";
 
 import RowActions from "@/components/RowActions";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { actions as actionsSeed, departments } from "@/lib/data";
 
 type Row = {
@@ -24,27 +24,49 @@ const peoplePool = Array.from(
   ])
 );
 
-function seedRows(): Row[] {
-  return actionsSeed.map((item) => {
-    const months = Array.from({ length: 12 }, (_, i) => {
-      const m = i + 1;
-      if (item.time === "Hàng quý") return m % 3 === 0;
-      return m >= item.start && m <= item.end;
-    });
-    return {
-      id: newId(),
-      name: item.name,
-      people: [item.owner],
-      months,
-    };
-  });
-}
-
 export default function Timeline() {
-  const [rows, setRows] = useState(seedRows);
+  const [rows, setRows] = useState<Row[]>([]);
+  const [revision, setRevision] = useState<number | null>(null);
+  const [savedRows, setSavedRows] = useState<Row[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
   /** null = hiện tất cả; 0–11 = chỉ CV có lịch tháng đó */
   const [filterMonth, setFilterMonth] = useState<number | null>(null);
   const [openPeopleId, setOpenPeopleId] = useState<string | null>(null);
+
+  useEffect(() => {
+    void fetch("/api/tien-do", { cache: "no-store" })
+      .then(async (response) => {
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error);
+        setRows(data.rows);
+        setSavedRows(data.rows);
+        setRevision(data.revision);
+      })
+      .catch((err) => setMessage(err instanceof Error ? err.message : "Không tải được tiến độ."));
+  }, []);
+
+  async function save() {
+    if (saving || revision === null) return;
+    setSaving(true);
+    setMessage("");
+    try {
+      const response = await fetch("/api/tien-do", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rows, revision }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error);
+      setRevision(data.revision);
+      setSavedRows(rows);
+      setMessage("Đã lưu tiến độ trên Supabase.");
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : "Không lưu được tiến độ.");
+    } finally {
+      setSaving(false);
+    }
+  }
 
   const allPeople = useMemo(() => {
     const extra = rows.flatMap((r) => r.people);
@@ -115,9 +137,13 @@ export default function Timeline() {
         công việc; sửa tên, bật/tắt tháng; thêm hoặc xóa dòng.
       </p>
       <div className="timeline-toolbar">
-        <button type="button" onClick={addRow}>
+        <button type="button" disabled={revision === null} onClick={addRow}>
           + Thêm mới
         </button>
+        <button type="button" disabled={revision === null || rows === savedRows || saving} onClick={() => void save()}>
+          {saving ? "Đang lưu…" : "Lưu tiến độ"}
+        </button>
+        <span role="status">{message || (revision === null ? "Đang tải tiến độ…" : rows !== savedRows ? "Có thay đổi chưa lưu." : "")}</span>
         {filterMonth !== null && (
           <button
             type="button"
