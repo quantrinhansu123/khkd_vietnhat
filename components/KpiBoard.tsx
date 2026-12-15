@@ -1,5 +1,6 @@
 "use client";
 
+import RowActions from "@/components/RowActions";
 import { useMemo, useState, type CSSProperties } from "react";
 import { kpis, type KpiRow } from "@/lib/data";
 
@@ -409,15 +410,17 @@ export default function KpiBoard() {
                     />
                   </td>
                   <td>
-                    <button
-                      type="button"
-                      className="bcg-del"
-                      aria-label={`Xóa ${row.name}`}
-                      onClick={() => removeRow(row.id)}
-                      disabled={rows.length <= 1}
-                    >
-                      Xóa
-                    </button>
+                    <RowActions>
+                      <button
+                        type="button"
+                        className="bcg-del"
+                        aria-label={`Xóa ${row.name}`}
+                        onClick={() => removeRow(row.id)}
+                        disabled={rows.length <= 1}
+                      >
+                        Xóa
+                      </button>
+                    </RowActions>
                   </td>
                 </tr>
               ))}

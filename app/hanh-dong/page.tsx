@@ -1,5 +1,7 @@
-import ActionPlan from "@/components/ActionPlan";
-
 export default function ActionPage() {
-  return <ActionPlan />;
+  return (
+    <section id="plan">
+      <h2>07 / Kế hoạch hành động</h2>
+    </section>
+  );
 }

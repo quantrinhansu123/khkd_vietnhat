@@ -1,5 +1,6 @@
 "use client";
 
+import RowActions from "@/components/RowActions";
 import { useEffect, useState } from "react";
 import { digitalChannels } from "@/lib/data";
 import MonthlyCostAllocation from "@/components/MonthlyCostAllocation";
@@ -215,30 +216,32 @@ export default function CostStructure() {
                   </td>
                   <td>
                     <div className="cost-row-actions">
-                      <button
-                        type="button"
-                        aria-label={`Xem sửa ${row.item}`}
-                        onClick={() => setDetailId(row.id)}
-                      >
-                        Xem / Sửa
-                      </button>
-                      <button
-                        type="button"
-                        className="bcg-del"
-                        disabled={rows.length <= 1}
-                        aria-label={`Xóa ${row.item}`}
-                        onClick={() => {
-                          setDeleted({
-                            row,
-                            index: rows.findIndex((r) => r.id === row.id),
-                          });
-                          setRows((prev) =>
-                            prev.filter((r) => r.id !== row.id)
-                          );
-                        }}
-                      >
-                        Xóa
-                      </button>
+                      <RowActions>
+                        <button
+                          type="button"
+                          aria-label={`Xem sửa ${row.item}`}
+                          onClick={() => setDetailId(row.id)}
+                        >
+                          Xem / Sửa
+                        </button>
+                        <button
+                          type="button"
+                          className="bcg-del"
+                          disabled={rows.length <= 1}
+                          aria-label={`Xóa ${row.item}`}
+                          onClick={() => {
+                            setDeleted({
+                              row,
+                              index: rows.findIndex((r) => r.id === row.id),
+                            });
+                            setRows((prev) =>
+                              prev.filter((r) => r.id !== row.id)
+                            );
+                          }}
+                        >
+                          Xóa
+                        </button>
+                      </RowActions>
                     </div>
                   </td>
                 </tr>

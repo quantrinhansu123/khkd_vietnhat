@@ -1,5 +1,6 @@
 "use client";
 
+import RowActions from "@/components/RowActions";
 import { useMemo, useState } from "react";
 import { funnelStagesSeed, type FunnelStage } from "@/lib/data";
 
@@ -279,15 +280,17 @@ export default function CustomerFunnel() {
                     {next ? pct(r.volume, next.volume) : "—"}
                   </td>
                   <td>
-                    <button
-                      type="button"
-                      className="bcg-del"
-                      onClick={() => removeStage(r.id)}
-                      disabled={rows.length <= 2}
-                      aria-label={`Xóa ${r.name}`}
-                    >
-                      Xóa
-                    </button>
+                    <RowActions>
+                      <button
+                        type="button"
+                        className="bcg-del"
+                        onClick={() => removeStage(r.id)}
+                        disabled={rows.length <= 2}
+                        aria-label={`Xóa ${r.name}`}
+                      >
+                        Xóa
+                      </button>
+                    </RowActions>
                   </td>
                 </tr>
               );

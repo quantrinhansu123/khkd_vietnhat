@@ -1,5 +1,6 @@
 "use client";
 
+import RowActions from "@/components/RowActions";
 import { useMemo, useState } from "react";
 import {
   aidaStages,
@@ -92,7 +93,7 @@ export default function AidaTouchpoints() {
             </ul>
             <small>KPI: {s.kpi}</small>
             <em>
-              {counts[s.name.split(" – ")[0]] ?? 0} điểm chạm trên bảng
+              {counts[s.name.split(" – ")[0]] ?? 0} điểm chạm trong danh sách
             </em>
           </div>
         ))}
@@ -130,96 +131,95 @@ export default function AidaTouchpoints() {
         </button>
       </div>
 
-      <div className="scroll">
-        <table className="kaizen-table aida-table">
-          <thead>
-            <tr>
-              <th>Giai đoạn</th>
-              <th>Điểm chạm</th>
-              <th>Kênh</th>
-              <th>Thông điệp</th>
-              <th>Phụ trách</th>
-              <th>Chỉ số</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {visible.map((row) => (
-              <tr key={row.id}>
-                <td>
-                  <select
-                    className="kaizen-select"
-                    value={row.stage}
-                    onChange={(e) =>
-                      update(
-                        row.id,
-                        "stage",
-                        e.target.value as AidaTouchpoint["stage"]
-                      )
-                    }
-                  >
-                    {stages.map((s) => (
-                      <option key={s} value={s}>
-                        {s}
-                      </option>
-                    ))}
-                  </select>
-                </td>
-                <td>
-                  <input
-                    className="kaizen-input"
-                    value={row.touchpoint}
-                    onChange={(e) =>
-                      update(row.id, "touchpoint", e.target.value)
-                    }
-                  />
-                </td>
-                <td>
-                  <input
-                    className="kaizen-input"
-                    value={row.channel}
-                    onChange={(e) => update(row.id, "channel", e.target.value)}
-                  />
-                </td>
-                <td>
-                  <textarea
-                    className="kaizen-area"
-                    rows={2}
-                    value={row.message}
-                    onChange={(e) => update(row.id, "message", e.target.value)}
-                  />
-                </td>
-                <td>
-                  <input
-                    className="kaizen-input"
-                    value={row.owner}
-                    onChange={(e) => update(row.id, "owner", e.target.value)}
-                  />
-                </td>
-                <td>
-                  <input
-                    className="kaizen-input"
-                    value={row.metric}
-                    onChange={(e) => update(row.id, "metric", e.target.value)}
-                  />
-                </td>
-                <td>
-                  <button
-                    type="button"
-                    className="bcg-del"
-                    onClick={() =>
-                      setRows((prev) => prev.filter((r) => r.id !== row.id))
-                    }
-                    disabled={rows.length <= 1}
-                  >
-                    Xóa
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <ul className="aida-list">
+        {visible.length === 0 && (
+          <li className="aida-list-empty">Chưa có điểm chạm nào trong bộ lọc này.</li>
+        )}
+        {visible.map((row, index) => (
+          <li key={row.id} className="aida-list-item">
+            <div className="aida-list-head">
+              <span className="aida-list-index">{index + 1}</span>
+              <label>
+                Giai đoạn
+                <select
+                  className="kaizen-select"
+                  value={row.stage}
+                  onChange={(e) =>
+                    update(
+                      row.id,
+                      "stage",
+                      e.target.value as AidaTouchpoint["stage"]
+                    )
+                  }
+                >
+                  {stages.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <RowActions>
+                <button
+                  type="button"
+                  className="bcg-del"
+                  onClick={() =>
+                    setRows((prev) => prev.filter((r) => r.id !== row.id))
+                  }
+                  disabled={rows.length <= 1}
+                >
+                  Xóa
+                </button>
+              </RowActions>
+            </div>
+            <div className="aida-list-fields">
+              <label>
+                Điểm chạm
+                <input
+                  className="kaizen-input"
+                  value={row.touchpoint}
+                  onChange={(e) =>
+                    update(row.id, "touchpoint", e.target.value)
+                  }
+                />
+              </label>
+              <label>
+                Kênh
+                <input
+                  className="kaizen-input"
+                  value={row.channel}
+                  onChange={(e) => update(row.id, "channel", e.target.value)}
+                />
+              </label>
+              <label className="aida-list-message">
+                Thông điệp
+                <textarea
+                  className="kaizen-area"
+                  rows={2}
+                  value={row.message}
+                  onChange={(e) => update(row.id, "message", e.target.value)}
+                />
+              </label>
+              <label>
+                Phụ trách
+                <input
+                  className="kaizen-input"
+                  value={row.owner}
+                  onChange={(e) => update(row.id, "owner", e.target.value)}
+                />
+              </label>
+              <label>
+                Chỉ số
+                <input
+                  className="kaizen-input"
+                  value={row.metric}
+                  onChange={(e) => update(row.id, "metric", e.target.value)}
+                />
+              </label>
+            </div>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

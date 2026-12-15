@@ -1,5 +1,6 @@
 "use client";
 
+import RowActions from "@/components/RowActions";
 import { useState } from "react";
 import {
   smartCriteria,
@@ -104,14 +105,16 @@ export default function SmartProcess() {
           <article className="smart-goal-card" key={row.id}>
             <header>
               <b>Mục tiêu #{rows.length - index}</b>
-              <button
-                type="button"
-                className="bcg-del"
-                onClick={() => removeRow(row.id)}
-                disabled={rows.length <= 1}
-              >
-                Xóa
-              </button>
+              <RowActions>
+                <button
+                  type="button"
+                  className="bcg-del"
+                  onClick={() => removeRow(row.id)}
+                  disabled={rows.length <= 1}
+                >
+                  Xóa
+                </button>
+              </RowActions>
             </header>
             <div className="smart-goal-fields">
               {fields.map((f) => (

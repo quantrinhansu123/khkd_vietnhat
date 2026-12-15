@@ -1,5 +1,6 @@
 "use client";
 
+import RowActions from "@/components/RowActions";
 import { useMemo, useState } from "react";
 import {
   kaizenSeed,
@@ -171,14 +172,16 @@ export default function KaizenJournal() {
                   </select>
                 </td>
                 <td>
-                  <button
-                    type="button"
-                    className="bcg-del"
-                    aria-label="Xóa mục Kaizen"
-                    onClick={() => removeRow(r.id)}
-                  >
-                    Xóa
-                  </button>
+                  <RowActions>
+                    <button
+                      type="button"
+                      className="bcg-del"
+                      aria-label="Xóa mục Kaizen"
+                      onClick={() => removeRow(r.id)}
+                    >
+                      Xóa
+                    </button>
+                  </RowActions>
                 </td>
               </tr>
             ))}

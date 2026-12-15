@@ -1,5 +1,6 @@
 "use client";
 
+import RowActions from "@/components/RowActions";
 import { useState } from "react";
 import {
   BCG_POTENTIAL_CUT,
@@ -328,15 +329,17 @@ export default function BcgMatrix() {
                         <b style={{ color: q.color }}>{q.title}</b>
                       </td>
                       <td>
-                        <button
-                          type="button"
-                          className="bcg-del"
-                          aria-label={`Xóa ${r.name}`}
-                          onClick={() => removeRow(r.id)}
-                          disabled={rows.length <= 1}
-                        >
-                          Xóa
-                        </button>
+                        <RowActions>
+                          <button
+                            type="button"
+                            className="bcg-del"
+                            aria-label={`Xóa ${r.name}`}
+                            onClick={() => removeRow(r.id)}
+                            disabled={rows.length <= 1}
+                          >
+                            Xóa
+                          </button>
+                        </RowActions>
                       </td>
                     </tr>
                   );

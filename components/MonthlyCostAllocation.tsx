@@ -1,43 +1,28 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { costTypes, loadCostMonths, MONTHLY_COST_STORAGE_KEY, type CostMonth as Month, type CostType } from "@/lib/costStorage";
 
 type Cost = { id: string; item: string; yearly: number };
-const costTypes = ["Thu", "Chi an toàn", "Chi mạo hiểm"] as const;
-type CostType = typeof costTypes[number];
-type Month = { amounts: Record<string, number>; work: string; result: string; costType?: CostType };
-const storageKey = "khkd-monthly-cost-allocation-v1";
 const emptyMonths = (): Month[] => Array.from({ length: 12 }, () => ({ amounts: {}, work: "", result: "", costType: "Chi an toàn" }));
 const typeOf = (month: Month): CostType => month.costType ?? "Chi an toàn";
 const fmt = (value: number) => value.toLocaleString("vi-VN", { maximumFractionDigits: 2 });
 const columnTitle = (item: string) => item.split("(")[0].trim() || "Chưa đặt tên";
 
-function validMonths(value: unknown): value is Month[] {
-  return Array.isArray(value) && value.length === 12 && value.every((month) =>
-    month && typeof month.work === "string" && typeof month.result === "string" &&
-    (month.costType === undefined || costTypes.includes(month.costType)) &&
-    month.amounts && typeof month.amounts === "object" && !Array.isArray(month.amounts) &&
-    Object.values(month.amounts).every((amount) => typeof amount === "number" && Number.isFinite(amount) && amount >= 0)
-  );
-}
-
 export default function MonthlyCostAllocation({ costs, costsReady }: { costs: Cost[]; costsReady: boolean }) {
   const [months, setMonths] = useState<Month[]>(emptyMonths);
-  const [ready, setReady] = useState(true);
+  const [ready, setReady] = useState(false);
   const [error, setError] = useState(false);
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(storageKey);
-      if (raw) {
-        const parsed: unknown = JSON.parse(raw);
-        if (validMonths(parsed)) setMonths(parsed);
-      }
+      const saved = loadCostMonths();
+      if (saved) setMonths(saved);
     } catch { setError(true); }
     setReady(true);
   }, []);
   useEffect(() => {
     if (!ready) return;
-    try { localStorage.setItem(storageKey, JSON.stringify(months)); setError(false); }
+    try { localStorage.setItem(MONTHLY_COST_STORAGE_KEY, JSON.stringify(months)); setError(false); }
     catch { setError(true); }
   }, [months, ready]);
 

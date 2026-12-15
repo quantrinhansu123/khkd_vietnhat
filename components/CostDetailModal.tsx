@@ -1,5 +1,6 @@
 "use client";
 
+import RowActions from "@/components/RowActions";
 import { useEffect, useState } from "react";
 
 export type CostDetail = {
@@ -194,19 +195,21 @@ export default function CostDetailModal({
                     />
                   </td>
                   <td>
-                    <button
-                      type="button"
-                      className="bcg-del"
-                      aria-label={`Xóa chi tiết ${index + 1}`}
-                      onClick={() => {
-                        setDeleted({ detail, index });
-                        setDraft((prev) =>
-                          prev.filter((entry) => entry.id !== detail.id)
-                        );
-                      }}
-                    >
-                      Xóa
-                    </button>
+                    <RowActions>
+                      <button
+                        type="button"
+                        className="bcg-del"
+                        aria-label={`Xóa chi tiết ${index + 1}`}
+                        onClick={() => {
+                          setDeleted({ detail, index });
+                          setDraft((prev) =>
+                            prev.filter((entry) => entry.id !== detail.id)
+                          );
+                        }}
+                      >
+                        Xóa
+                      </button>
+                    </RowActions>
                   </td>
                 </tr>
               ))}

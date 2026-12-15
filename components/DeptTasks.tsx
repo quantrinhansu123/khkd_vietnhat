@@ -1,5 +1,6 @@
 "use client";
 
+import RowActions from "@/components/RowActions";
 import { useMemo, useState } from "react";
 import {
   departments,
@@ -223,16 +224,18 @@ export default function DeptTasks() {
                     />
                   </td>
                   <td>
-                    <button
-                      type="button"
-                      className="bcg-del"
-                      onClick={() =>
-                        setRows((prev) => prev.filter((r) => r.id !== row.id))
-                      }
-                      disabled={rows.length <= 1}
-                    >
-                      Xóa
-                    </button>
+                    <RowActions>
+                      <button
+                        type="button"
+                        className="bcg-del"
+                        onClick={() =>
+                          setRows((prev) => prev.filter((r) => r.id !== row.id))
+                        }
+                        disabled={rows.length <= 1}
+                      >
+                        Xóa
+                      </button>
+                    </RowActions>
                   </td>
                 </tr>
               ))

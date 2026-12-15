@@ -1,5 +1,6 @@
 "use client";
 
+import RowActions from "@/components/RowActions";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import CostDetailModal from "@/components/CostDetailModal";
@@ -7,9 +8,11 @@ import {
   defaultCostRows,
   detailsFor,
   loadCostRows,
+  loadCostMonths,
   saveCostRows,
   validDetails,
   type CostRow,
+  type CostMonth,
 } from "@/lib/costStorage";
 
 const fmt = (value: number) =>
@@ -17,7 +20,11 @@ const fmt = (value: number) =>
 
 export default function CostOverview() {
   const [rows, setRows] = useState<CostRow[]>(defaultCostRows);
-  const [ready, setReady] = useState(true);
+  const [ready, setReady] = useState(false);
+  const [period, setPeriod] = useState<"month" | "quarter" | "year">("year");
+  const [selectedPeriod, setSelectedPeriod] = useState(1);
+  const [months, setMonths] = useState<CostMonth[]>([]);
+  const [allocationError, setAllocationError] = useState(false);
   const [detailId, setDetailId] = useState<string | null>(null);
   const [deleted, setDeleted] = useState<{ row: CostRow; index: number } | null>(
     null
@@ -26,6 +33,8 @@ export default function CostOverview() {
 
   useEffect(() => {
     setRows(loadCostRows());
+    try { setMonths(loadCostMonths() ?? []); }
+    catch { setAllocationError(true); }
     setReady(true);
   }, []);
 
@@ -60,13 +69,21 @@ export default function CostOverview() {
     });
   }
 
-  const total = rows.reduce((sum, row) => sum + row.yearly, 0);
+  const yearly = period === "year";
+  const periodSize = period === "quarter" ? 3 : 1;
+  const first = (selectedPeriod - 1) * periodSize;
+  const selectedMonths = months.slice(first, first + periodSize).filter((month) => month.costType !== "Thu");
+  const periodLabel = yearly ? "Năm 2027" : `${period === "quarter" ? "Quý" : "Tháng"} ${selectedPeriod}`;
+  const periodAmount = (row: CostRow) => yearly
+    ? row.yearly
+    : selectedMonths.reduce((sum, month) => sum + (month.amounts[row.id] ?? 0), 0);
+  const total = rows.reduce((sum, row) => sum + periodAmount(row), 0);
   const opex = rows
     .filter((row) => row.monthly !== null)
-    .reduce((sum, row) => sum + row.yearly, 0);
+    .reduce((sum, row) => sum + periodAmount(row), 0);
   const oneOff = rows
     .filter((row) => row.monthly === null)
-    .reduce((sum, row) => sum + row.yearly, 0);
+    .reduce((sum, row) => sum + periodAmount(row), 0);
 
   return (
     <section id="cost-overview">
@@ -76,9 +93,27 @@ export default function CostOverview() {
         <Link href="/co-cau-chi-phi">Cơ cấu chi phí</Link>.
       </p>
 
-      <div className="grid">
+      <div className="cost-period-bar">
+        <div className="cost-period-switch" role="group" aria-label="Xem chi phí theo kỳ">
+          {([["month", "Tháng"], ["quarter", "Quý"], ["year", "Năm"]] as const).map(([value, label]) => (
+            <button key={value} type="button" aria-pressed={period === value} onClick={() => {
+              setPeriod(value);
+              setSelectedPeriod(1);
+            }}>{label}</button>
+          ))}
+        </div>
+        {!yearly && <select className="kaizen-select" aria-label="Kỳ chi phí" value={selectedPeriod}
+          onChange={(event) => setSelectedPeriod(Number(event.target.value))}>
+          {Array.from({ length: period === "quarter" ? 4 : 12 }, (_, index) => (
+            <option key={index + 1} value={index + 1}>{period === "quarter" ? "Quý" : "Tháng"} {index + 1}</option>
+          ))}
+        </select>}
+      </div>
+      {!yearly && <p>{allocationError ? "Không đọc được dữ liệu phân bổ chi phí." : "Số liệu lấy từ phần phân bổ chi tiết, chỉ tính các khoản chi."}</p>}
+
+      <div className="grid cost-summary-grid">
         <div className="tile">
-          <small>Tổng ngân sách năm</small>
+          <small>{yearly ? "Ngân sách năm 2027" : `Chi phân bổ · ${periodLabel}`}</small>
           <div className="big">{fmt(total)} tr</div>
         </div>
         <div className="tile">
@@ -92,7 +127,7 @@ export default function CostOverview() {
       </div>
 
       <div className="cf-toolbar" style={{ marginTop: 14 }}>
-        <button
+        {yearly && <button
           type="button"
           onClick={() =>
             setRows((prev) => [
@@ -107,7 +142,7 @@ export default function CostOverview() {
           }
         >
           + Thêm mới
-        </button>
+        </button>}
       </div>
 
       {deleted && (
@@ -135,13 +170,19 @@ export default function CostOverview() {
             <tr>
               <th>Khoản mục</th>
               <th>Loại</th>
-              <th>Tháng (tr)</th>
-              <th>Năm (tr)</th>
-              <th>Thao tác</th>
+              {yearly && <th>BQ tháng (tr)</th>}
+              <th>{periodLabel} (tr)</th>
+              {yearly && <th>Thao tác</th>}
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => (
+            {rows.map((row) => !yearly ? (
+              <tr key={row.id}>
+                <th scope="row">{row.item}</th>
+                <td>{row.monthly === null ? "Đầu tư một lần" : "Vận hành"}</td>
+                <td>{fmt(periodAmount(row))}</td>
+              </tr>
+            ) : (
               <tr key={row.id}>
                 <td>
                   <input
@@ -190,23 +231,25 @@ export default function CostOverview() {
                 </td>
                 <td>
                   <div className="cost-row-actions">
-                    <button type="button" onClick={() => setDetailId(row.id)}>
-                      Xem / Sửa
-                    </button>
-                    <button
-                      type="button"
-                      className="bcg-del"
-                      disabled={rows.length <= 1}
-                      onClick={() => {
-                        setDeleted({
-                          row,
-                          index: rows.findIndex((r) => r.id === row.id),
-                        });
-                        setRows((prev) => prev.filter((r) => r.id !== row.id));
-                      }}
-                    >
-                      Xóa
-                    </button>
+                    <RowActions>
+                      <button type="button" onClick={() => setDetailId(row.id)}>
+                        Xem / Sửa
+                      </button>
+                      <button
+                        type="button"
+                        className="bcg-del"
+                        disabled={rows.length <= 1}
+                        onClick={() => {
+                          setDeleted({
+                            row,
+                            index: rows.findIndex((r) => r.id === row.id),
+                          });
+                          setRows((prev) => prev.filter((r) => r.id !== row.id));
+                        }}
+                      >
+                        Xóa
+                      </button>
+                    </RowActions>
                   </div>
                 </td>
               </tr>
@@ -215,11 +258,11 @@ export default function CostOverview() {
           <tfoot>
             <tr>
               <th scope="row">Tổng</th>
-              <td colSpan={2} />
+              <td colSpan={yearly ? 2 : 1} />
               <td>
                 <b>{fmt(total)}</b>
               </td>
-              <td />
+              {yearly && <td />}
             </tr>
           </tfoot>
         </table>

@@ -73,7 +73,6 @@ export const eisenhowerQuads = [
 export const overview = [
   { label: "Doanh thu tăng thêm", value: "30 tỷ" },
   { label: "Lợi nhuận", value: "10–15%" },
-  { label: "Hài lòng khách hàng", value: "≥90%" },
   { label: "Tiết giảm chi phí", value: "20%" },
 ];
 
@@ -1338,14 +1337,20 @@ export const navLinks = [
   { href: "/", label: "Tổng quan" },
   { href: "/ban-do", label: "Bản đồ chiến lược" },
   { href: "/bsc-kpi", label: "BSC & KPI" },
+  { href: "/khach-hang", label: "Khách hàng" },
   { href: "/bo-quy-trinh", label: "Bộ quy trình app" },
   { href: "/doi-thu", label: "Đối thủ" },
+  { href: "/nghien-cuu-doi-thu", label: "Nghiên cứu đối thủ" },
   { href: "/hanh-dong", label: "Hành động" },
   { href: "/tien-do", label: "Tiến độ" },
   { href: "/cong-viec-phong", label: "Công việc phòng" },
   { href: "/app-dang-bai", label: "App kinh doanh" },
   { href: "/dong-tien", label: "Kịch bản dòng tiền" },
   { href: "/co-cau-chi-phi", label: "Cơ cấu chi phí" },
+  { href: "/nhan-su", label: "Nhân sự" },
+  { href: "/san-pham", label: "Sản phẩm" },
+  { href: "/lead", label: "Lead" },
+  { href: "/ke-hoach", label: "Kế hoạch" },
 ];
 
 export function scoreRank(total: number): string {

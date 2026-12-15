@@ -1,5 +1,6 @@
 "use client";
 
+import RowActions from "@/components/RowActions";
 import { useState } from "react";
 import { swot as swotSeed, type SwotItem } from "@/lib/data";
 
@@ -77,15 +78,17 @@ export default function SwotMatrix() {
                       updateItem(block.id, it.id, e.target.value)
                     }
                   />
-                  <button
-                    type="button"
-                    className="bcg-del"
-                    aria-label="Xóa mục"
-                    onClick={() => removeItem(block.id, it.id)}
-                    disabled={block.items.length <= 1}
-                  >
-                    Xóa
-                  </button>
+                  <RowActions>
+                    <button
+                      type="button"
+                      className="bcg-del"
+                      aria-label="Xóa mục"
+                      onClick={() => removeItem(block.id, it.id)}
+                      disabled={block.items.length <= 1}
+                    >
+                      Xóa
+                    </button>
+                  </RowActions>
                 </div>
               ))}
             </div>

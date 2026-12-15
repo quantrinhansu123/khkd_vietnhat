@@ -115,6 +115,15 @@
 .cost-modal-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
 .cost-modal-head h3 { margin: 0; }
 .cost-modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+.personnel-dialog { width: min(480px, calc(100% - 32px)); margin: auto; }
+.personnel-dialog::backdrop { background: rgba(0, 0, 0, 0.55); }
+.product-table-image {
+  display: block;
+  width: clamp(112px, 16vw, 160px);
+  height: clamp(112px, 16vw, 160px);
+  object-fit: contain;
+}
+.product-table-name { font-size: 1.25rem; font-weight: 700; }
 .cost-detail-table .kaizen-input { min-width: 180px; }
 .cost-detail-table input[type="number"] { min-width: 110px; }
 
@@ -348,6 +357,80 @@ h3 {
   font-size: 1rem;
   font-weight: 650;
   color: var(--ink-soft);
+}
+
+.cost-period-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.cost-period-switch {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.cost-period-switch button[aria-pressed="false"] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: none;
+}
+
+.cost-summary-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
+}
+
+.row-actions-trigger {
+  min-width: 36px;
+  padding: 4px 10px;
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+
+.row-actions-panel {
+  inset: auto;
+  top: anchor(bottom);
+  right: anchor(right);
+  position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  margin: 4px 0;
+  padding: 4px;
+  min-width: 110px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.row-actions-panel button {
+  display: block;
+  width: 100%;
+  padding: 8px 12px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.overview-panels {
+  display: grid;
+  gap: calc(var(--space) * 3);
+  grid-template-columns: minmax(0, 1fr);
+  margin-bottom: calc(var(--space) * 3);
+}
+
+.overview-panels > section {
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+@media (min-width: 1100px) {
+  .overview-panels {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
 }
 
 .grid {
@@ -2212,8 +2295,72 @@ footer {
   margin: 0;
 }
 
-.aida-table .kaizen-input {
-  min-width: 100px;
+.aida-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.aida-list-empty {
+  padding: 14px 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.aida-list-item {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.aida-list-item:last-child {
+  border-bottom: 0;
+}
+
+.aida-list-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 14px;
+  margin-bottom: 10px;
+}
+
+.aida-list-index {
+  min-width: 1.5rem;
+  font-weight: 700;
+  color: var(--muted);
+  padding-bottom: 8px;
+}
+
+.aida-list-head label {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--muted);
+}
+
+.aida-list-head .bcg-del {
+  margin-left: auto;
+}
+
+.aida-list-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px 12px;
+}
+
+.aida-list-fields label {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--muted);
+}
+
+.aida-list-message {
+  grid-column: 1 / -1;
 }
 
 /* —— Quy trình SMART —— */
@@ -2637,4 +2784,79 @@ footer {
     height: 110px;
     gap: 3px;
   }
+}
+
+/* Tab Khách hàng */
+.cust-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.cust-toolbar input[type="search"] {
+  flex: 1;
+  min-width: 220px;
+  padding: 9px 10px;
+  border: 1px solid #b9c9d6;
+  border-radius: 6px;
+}
+
+.cust-count {
+  color: #64748b;
+  font-size: 13px;
+}
+
+.cust-table {
+  min-width: 1240px;
+}
+
+.cust-table td {
+  vertical-align: top;
+}
+
+.cust-table input[type="text"],
+.cust-table input[type="tel"],
+.cust-table textarea {
+  width: 100%;
+  min-width: 120px;
+  padding: 7px 8px;
+  border: 1px solid #b9c9d6;
+  border-radius: 5px;
+  font: inherit;
+  resize: vertical;
+}
+
+.cust-table th:nth-child(8),
+.cust-table th:nth-child(9) {
+  min-width: 200px;
+}
+
+.cust-del {
+  background: #d65a5a;
+  margin: 0;
+  padding: 7px 12px;
+}
+
+.cust-toolbar button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.comp-table {
+  min-width: 2200px;
+}
+
+.comp-table input[type="date"] {
+  width: 100%;
+  min-width: 140px;
+  padding: 7px 8px;
+  border: 1px solid #b9c9d6;
+  border-radius: 5px;
+  font: inherit;
+}
+
+.comp-table th:nth-child(n + 4):nth-child(-n + 11) {
+  min-width: 200px;
 }

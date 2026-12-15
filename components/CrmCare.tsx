@@ -1,5 +1,6 @@
 "use client";
 
+import RowActions from "@/components/RowActions";
 import { useMemo, useState } from "react";
 import {
   crmCareSeed,
@@ -354,16 +355,18 @@ export default function CrmCare() {
                       </select>
                     </td>
                     <td>
-                      <button
-                        type="button"
-                        className="bcg-del"
-                        onClick={() =>
-                          setRows((prev) => prev.filter((r) => r.id !== row.id))
-                        }
-                        disabled={rows.length <= 1}
-                      >
-                        Xóa
-                      </button>
+                      <RowActions>
+                        <button
+                          type="button"
+                          className="bcg-del"
+                          onClick={() =>
+                            setRows((prev) => prev.filter((r) => r.id !== row.id))
+                          }
+                          disabled={rows.length <= 1}
+                        >
+                          Xóa
+                        </button>
+                      </RowActions>
                     </td>
                   </tr>
                 ))}
@@ -450,18 +453,20 @@ export default function CrmCare() {
                       />
                     </td>
                     <td>
-                      <button
-                        type="button"
-                        className="bcg-del"
-                        onClick={() =>
-                          setScripts((prev) =>
-                            prev.filter((r) => r.id !== row.id)
-                          )
-                        }
-                        disabled={scripts.length <= 1}
-                      >
-                        Xóa
-                      </button>
+                      <RowActions>
+                        <button
+                          type="button"
+                          className="bcg-del"
+                          onClick={() =>
+                            setScripts((prev) =>
+                              prev.filter((r) => r.id !== row.id)
+                            )
+                          }
+                          disabled={scripts.length <= 1}
+                        >
+                          Xóa
+                        </button>
+                      </RowActions>
                     </td>
                   </tr>
                 ))}
@@ -590,18 +595,20 @@ export default function CrmCare() {
                         </select>
                       </td>
                       <td>
-                        <button
-                          type="button"
-                          className="bcg-del"
-                          onClick={() =>
-                            setQuotes((prev) =>
-                              prev.filter((r) => r.id !== row.id)
-                            )
-                          }
-                          disabled={quotes.length <= 1}
-                        >
-                          Xóa
-                        </button>
+                        <RowActions>
+                          <button
+                            type="button"
+                            className="bcg-del"
+                            onClick={() =>
+                              setQuotes((prev) =>
+                                prev.filter((r) => r.id !== row.id)
+                              )
+                            }
+                            disabled={quotes.length <= 1}
+                          >
+                            Xóa
+                          </button>
+                        </RowActions>
                       </td>
                     </tr>
                   );
@@ -733,18 +740,20 @@ export default function CrmCare() {
                       </select>
                     </td>
                     <td>
-                      <button
-                        type="button"
-                        className="bcg-del"
-                        onClick={() =>
-                          setTickets((prev) =>
-                            prev.filter((r) => r.id !== row.id)
-                          )
-                        }
-                        disabled={tickets.length <= 1}
-                      >
-                        Xóa
-                      </button>
+                      <RowActions>
+                        <button
+                          type="button"
+                          className="bcg-del"
+                          onClick={() =>
+                            setTickets((prev) =>
+                              prev.filter((r) => r.id !== row.id)
+                            )
+                          }
+                          disabled={tickets.length <= 1}
+                        >
+                          Xóa
+                        </button>
+                      </RowActions>
                     </td>
                   </tr>
                 ))}
@@ -818,17 +827,19 @@ export default function CrmCare() {
                           updatePipe(row.id, "owner", e.target.value)
                         }
                       />
-                      <button
-                        type="button"
-                        className="bcg-del"
-                        onClick={() =>
-                          setPipeline((prev) =>
-                            prev.filter((r) => r.id !== row.id)
-                          )
-                        }
-                      >
-                        Xóa
-                      </button>
+                      <RowActions>
+                        <button
+                          type="button"
+                          className="bcg-del"
+                          onClick={() =>
+                            setPipeline((prev) =>
+                              prev.filter((r) => r.id !== row.id)
+                            )
+                          }
+                        >
+                          Xóa
+                        </button>
+                      </RowActions>
                     </div>
                   ))}
                 </div>

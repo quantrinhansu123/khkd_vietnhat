@@ -16,6 +16,22 @@ export type CostRow = {
 };
 
 export const COST_STORAGE_KEY = "khkd-costs-v1";
+export const MONTHLY_COST_STORAGE_KEY = "khkd-monthly-cost-allocation-v1";
+export const costTypes = ["Thu", "Chi an toàn", "Chi mạo hiểm"] as const;
+export type CostType = typeof costTypes[number];
+export type CostMonth = { amounts: Record<string, number>; work: string; result: string; costType?: CostType };
+
+export function loadCostMonths(): CostMonth[] | null {
+  const raw = localStorage.getItem(MONTHLY_COST_STORAGE_KEY);
+  if (!raw) return null;
+  const months = JSON.parse(raw);
+  return Array.isArray(months) && months.length === 12 && months.every((month) =>
+    month && typeof month.work === "string" && typeof month.result === "string" &&
+    (month.costType === undefined || costTypes.includes(month.costType)) &&
+    month.amounts && typeof month.amounts === "object" && !Array.isArray(month.amounts) &&
+    Object.values(month.amounts).every((amount) => typeof amount === "number" && Number.isFinite(amount) && amount >= 0)
+  ) ? months : null;
+}
 
 export const defaultCostRows: CostRow[] = [
   ...digitalCost.rows.map((row, i) => ({ ...row, id: `cost-${i}` })),

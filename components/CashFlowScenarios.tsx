@@ -1,5 +1,6 @@
 "use client";
 
+import RowActions from "@/components/RowActions";
 import { useMemo, useState } from "react";
 import {
   cashFlowMonthsSeed,
@@ -269,18 +270,20 @@ export default function CashFlowScenarios() {
                     />
                   </td>
                   <td>
-                    <button
-                      type="button"
-                      className="bcg-del"
-                      aria-label={`Xóa ${row.name}`}
-                      disabled={scenarios.length <= 1}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        removeScenario(row.id);
-                      }}
-                    >
-                      Xóa
-                    </button>
+                    <RowActions>
+                      <button
+                        type="button"
+                        className="bcg-del"
+                        aria-label={`Xóa ${row.name}`}
+                        disabled={scenarios.length <= 1}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          removeScenario(row.id);
+                        }}
+                      >
+                        Xóa
+                      </button>
+                    </RowActions>
                   </td>
                 </tr>
               );

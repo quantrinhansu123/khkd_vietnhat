@@ -1,5 +1,6 @@
 "use client";
 
+import RowActions from "@/components/RowActions";
 import { useMemo, useState } from "react";
 import { actions as actionsSeed, departments } from "@/lib/data";
 
@@ -237,15 +238,17 @@ export default function Timeline() {
                       </div>
                     </td>
                     <td>
-                      <button
-                        type="button"
-                        className="bcg-del"
-                        aria-label={`Xóa ${row.name}`}
-                        onClick={() => removeRow(row.id)}
-                        disabled={rows.length <= 1}
-                      >
-                        Xóa
-                      </button>
+                      <RowActions>
+                        <button
+                          type="button"
+                          className="bcg-del"
+                          aria-label={`Xóa ${row.name}`}
+                          onClick={() => removeRow(row.id)}
+                          disabled={rows.length <= 1}
+                        >
+                          Xóa
+                        </button>
+                      </RowActions>
                     </td>
                   </tr>
                 );
