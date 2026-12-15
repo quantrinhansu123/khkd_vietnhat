@@ -4,7 +4,6 @@ import RowActions from "@/components/RowActions";
 import { useMemo, useState } from "react";
 import {
   aidaStages,
-  aidaTouchpointsSeed,
   type AidaTouchpoint,
 } from "@/lib/data";
 
@@ -22,9 +21,7 @@ function newId() {
 }
 
 export default function AidaTouchpoints() {
-  const [rows, setRows] = useState<Row[]>(() =>
-    aidaTouchpointsSeed.map((t) => ({ ...t, id: newId() }))
-  );
+  const [rows, setRows] = useState<Row[]>([]);
   const [filter, setFilter] = useState<"Tất cả" | AidaTouchpoint["stage"]>(
     "Tất cả"
   );

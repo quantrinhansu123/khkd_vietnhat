@@ -1,14 +1,7 @@
 "use client";
 
-import RowActions from "@/components/RowActions";
-import { useMemo, useState } from "react";
-import { funnelStagesSeed, type FunnelStage } from "@/lib/data";
-
-type Row = FunnelStage & { id: string };
-
-function newId() {
-  return `funnel-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-}
+import { useMemo } from "react";
+import { funnelStagesSeed } from "@/lib/data";
 
 const fmt = (n: number) => n.toLocaleString("vi-VN");
 
@@ -18,9 +11,7 @@ function pct(from: number, to: number) {
 }
 
 export default function CustomerFunnel() {
-  const [rows, setRows] = useState<Row[]>(() =>
-    funnelStagesSeed.map((s) => ({ ...s, id: newId() }))
-  );
+  const rows = funnelStagesSeed;
 
   const overall = useMemo(() => {
     const first = rows[0]?.volume ?? 0;
@@ -64,50 +55,12 @@ export default function CustomerFunnel() {
     return { VW, VH, bands };
   }, [rows]);
 
-  function update(
-    id: string,
-    key: "name" | "meaning" | "owner" | "kpi" | "volume",
-    value: string
-  ) {
-    setRows((prev) =>
-      prev.map((r) => {
-        if (r.id !== id) return r;
-        if (key === "volume") {
-          const n = Number(value);
-          return { ...r, volume: Number.isFinite(n) && n >= 0 ? n : 0 };
-        }
-        return { ...r, [key]: value };
-      })
-    );
-  }
-
-  function addStage() {
-    setRows((prev) => [
-      ...prev,
-      {
-        id: newId(),
-        key: `stage-${prev.length + 1}`,
-        name: "Giai đoạn mới",
-        meaning: "",
-        owner: "",
-        kpi: "",
-        volume: 0,
-        color: "#64748b",
-      },
-    ]);
-  }
-
-  function removeStage(id: string) {
-    setRows((prev) => (prev.length <= 2 ? prev : prev.filter((r) => r.id !== id)));
-  }
-
   return (
     <section id="pheu">
       <h2>Phễu khách hàng</h2>
       <p>
         Theo dõi chuyển đổi từ <b>Nhận biết → Lead → Tư vấn → Báo giá → Chốt →
-        Mua lại</b>. Sửa số lượng từng tầng để xem tỷ lệ chuyển đổi cập nhật
-        ngay — bổ trợ AIDA, tiếp cận Biết–Hiểu–Tin–Yêu và CRM.
+        Mua lại</b>.
       </p>
 
       <div className="funnel-summary">
@@ -140,8 +93,8 @@ export default function CustomerFunnel() {
           <defs>
             {funnelGeom.bands.map((b) => (
               <linearGradient
-                key={`g-${b.id}`}
-                id={`funnel-g-${b.id}`}
+                key={`g-${b.key}`}
+                id={`funnel-g-${b.key}`}
                 x1="0"
                 y1="0"
                 x2="0"
@@ -154,10 +107,10 @@ export default function CustomerFunnel() {
           </defs>
 
           {funnelGeom.bands.map((b) => (
-            <g key={b.id}>
+            <g key={b.key}>
               <polygon
                 points={b.points}
-                fill={`url(#funnel-g-${b.id})`}
+                fill={`url(#funnel-g-${b.key})`}
                 stroke="#fff"
                 strokeWidth="1.5"
               />
@@ -205,99 +158,6 @@ export default function CustomerFunnel() {
         </svg>
       </div>
 
-      <div className="funnel-toolbar">
-        <p className="funnel-sub">Bảng giai đoạn — chỉnh volume để đo chuyển đổi</p>
-        <button type="button" onClick={addStage}>
-          + Thêm giai đoạn
-        </button>
-      </div>
-
-      <div className="scroll">
-        <table className="kaizen-table funnel-table">
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>Giai đoạn</th>
-              <th>Ý nghĩa</th>
-              <th>Phụ trách</th>
-              <th>KPI</th>
-              <th>Số lượng</th>
-              <th>→ tầng sau</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r, i) => {
-              const next = rows[i + 1];
-              return (
-                <tr key={r.id}>
-                  <td>
-                    <span
-                      className="funnel-dot"
-                      style={{ background: r.color }}
-                      aria-hidden
-                    />
-                    {i + 1}
-                  </td>
-                  <td>
-                    <input
-                      className="kaizen-input"
-                      value={r.name}
-                      onChange={(e) => update(r.id, "name", e.target.value)}
-                    />
-                  </td>
-                  <td>
-                    <input
-                      className="kaizen-input"
-                      value={r.meaning}
-                      onChange={(e) => update(r.id, "meaning", e.target.value)}
-                    />
-                  </td>
-                  <td>
-                    <input
-                      className="kaizen-input"
-                      value={r.owner}
-                      onChange={(e) => update(r.id, "owner", e.target.value)}
-                    />
-                  </td>
-                  <td>
-                    <input
-                      className="kaizen-input"
-                      value={r.kpi}
-                      onChange={(e) => update(r.id, "kpi", e.target.value)}
-                    />
-                  </td>
-                  <td>
-                    <input
-                      className="kaizen-input"
-                      type="number"
-                      min={0}
-                      value={r.volume}
-                      onChange={(e) => update(r.id, "volume", e.target.value)}
-                    />
-                  </td>
-                  <td className="funnel-conv">
-                    {next ? pct(r.volume, next.volume) : "—"}
-                  </td>
-                  <td>
-                    <RowActions>
-                      <button
-                        type="button"
-                        className="bcg-del"
-                        onClick={() => removeStage(r.id)}
-                        disabled={rows.length <= 2}
-                        aria-label={`Xóa ${r.name}`}
-                      >
-                        Xóa
-                      </button>
-                    </RowActions>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
     </section>
   );
 }

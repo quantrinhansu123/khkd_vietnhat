@@ -76,11 +76,28 @@ export default function CostOverview() {
   const yearly = period === "year";
   const periodSize = period === "quarter" ? 3 : 1;
   const first = (selectedPeriod - 1) * periodSize;
-  const selectedMonths = months.slice(first, first + periodSize).filter((month) => month.costType !== "Thu");
   const periodLabel = yearly ? "Năm 2027" : `${period === "quarter" ? "Quý" : "Tháng"} ${selectedPeriod}`;
-  const periodAmount = (row: CostRow) => yearly
-    ? row.yearly
-    : selectedMonths.reduce((sum, month) => sum + (month.amounts[row.id] ?? 0), 0);
+  const enteredAmount = (row: CostRow, index: number) => {
+    const month = months[index];
+    return month?.costType === "Thu" ? undefined : month?.amounts[row.id];
+  };
+  const monthlyRate = (row: CostRow) => {
+    for (let index = months.length - 1; index >= 0; index--) {
+      const value = enteredAmount(row, index);
+      if (value !== undefined) return value;
+    }
+    return undefined;
+  };
+  const periodAmount = (row: CostRow) => {
+    if (period === "month") return enteredAmount(row, first) ?? 0;
+    const count = yearly ? 12 : 3;
+    const start = yearly ? 0 : first;
+    const rate = monthlyRate(row);
+    if (row.monthly === null && rate === undefined) return yearly ? row.yearly : 0;
+    return Array.from({ length: count }, (_, offset) =>
+      enteredAmount(row, start + offset) ?? (row.monthly === null ? 0 : rate ?? row.monthly)
+    ).reduce((sum, value) => sum + value, 0);
+  };
   const total = rows.reduce((sum, row) => sum + periodAmount(row), 0);
   const opex = rows
     .filter((row) => row.monthly !== null)
@@ -92,7 +109,7 @@ export default function CostOverview() {
   const monthAmounts = months[selectedPeriod - 1]?.amounts ?? {};
   const visibleRows = yearly ? rows : rows.filter((row) =>
     row.yearly > 0 || defaultCostRows.some((entry) => entry.id === row.id)
-    || selectedMonths.some((month) => Object.hasOwn(month.amounts, row.id))
+    || (period === "quarter" ? periodAmount(row) !== 0 : enteredAmount(row, first) !== undefined)
   );
 
   function removeMonthlyCost(row: CostRow) {
@@ -160,7 +177,7 @@ export default function CostOverview() {
 
   return (
     <section id="cost-overview">
-      <h2>01c / Tổng quan cơ cấu chi phí</h2>
+      <h2>Tổng quan cơ cấu chi phí</h2>
       <p>
         Ngân sách KD số (triệu đồng). Chi tiết đầy đủ tại tab{" "}
         <Link href="/co-cau-chi-phi">Cơ cấu chi phí</Link>.
@@ -182,11 +199,13 @@ export default function CostOverview() {
           ))}
         </select>}
       </div>
-      {!yearly && <p>{allocationError ? "Không đọc được dữ liệu phân bổ chi phí." : "Số liệu lấy từ phần phân bổ chi tiết, chỉ tính các khoản chi."}</p>}
+      <p>{allocationError ? "Không đọc được dữ liệu phân bổ chi phí." : period === "month"
+        ? "Số tiền đã nhập cho tháng đang chọn."
+        : "Chi vận hành dùng số đã nhập từng tháng. Tháng còn trống dùng mức nhập gần nhất theo thứ tự tháng hoặc mức bình quân ngân sách. Đầu tư một lần chỉ cộng số đã nhập."}</p>
 
       <div className="grid cost-summary-grid">
         <div className="tile">
-          <small>{yearly ? "Ngân sách năm 2027" : `Chi phân bổ · ${periodLabel}`}</small>
+          <small>{yearly ? "Tổng chi dự kiến năm 2027" : `Tổng chi · ${periodLabel}`}</small>
           <div className="big">{fmt(total)} tr</div>
         </div>
         <div className="tile">
@@ -322,7 +341,8 @@ export default function CostOverview() {
                       type="number"
                       min="0"
                       step="any"
-                      value={Number(row.monthly.toFixed(6))}
+                      value={Number((periodAmount(row) / 12).toFixed(6))}
+                      readOnly={monthlyRate(row) !== undefined}
                       onChange={(e) => amount(row, e.target.value, true)}
                     />
                   )}
@@ -332,7 +352,8 @@ export default function CostOverview() {
                     type="number"
                     min="0"
                     step="any"
-                    value={row.yearly}
+                    value={Number(periodAmount(row).toFixed(6))}
+                    readOnly={monthlyRate(row) !== undefined}
                     onChange={(e) => amount(row, e.target.value)}
                   />
                 </td>

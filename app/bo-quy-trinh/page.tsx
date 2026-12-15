@@ -2,7 +2,6 @@ import AidaTouchpoints from "@/components/AidaTouchpoints";
 import BcgMatrix from "@/components/BcgMatrix";
 import Business6P from "@/components/Business6P";
 import CompetitorAnalysis from "@/components/CompetitorAnalysis";
-import CrmCare from "@/components/CrmCare";
 import CustomerApproach from "@/components/CustomerApproach";
 import CustomerFunnel from "@/components/CustomerFunnel";
 import KaizenJournal from "@/components/KaizenJournal";
@@ -25,7 +24,7 @@ export default function ProcessKitPage() {
         </h2>
         <p>
           Gói công cụ trong app: tiếp cận khách hàng, AIDA, phễu khách hàng,
-          khung 6P, SWOT, TOWS, BCG, phân tích đối thủ, CRM CSKH, SMART và nhật
+          khung 6P, SWOT, TOWS, BCG, phân tích đối thủ, SMART và nhật
           ký Kaizen — vận hành thống nhất trên một hệ thống.
         </p>
         <div className="product-kit-toc">
@@ -37,7 +36,6 @@ export default function ProcessKitPage() {
           <a href="#tows">TOWS</a>
           <a href="#bcg">BCG khách hàng</a>
           <a href="#doi-thu">Phân tích đối thủ</a>
-          <a href="#crm">CRM CSKH</a>
           <a href="#smart">SMART</a>
           <a href="#kaizen">Nhật ký Kaizen</a>
         </div>
@@ -66,7 +64,6 @@ export default function ProcessKitPage() {
 
         <BcgMatrix />
         <CompetitorAnalysis />
-        <CrmCare />
         <SmartProcess />
         <KaizenJournal />
       </div>
