@@ -72,7 +72,7 @@ export const eisenhowerQuads = [
 
 export const overview = [
   { label: "Doanh thu tăng thêm", value: "30 tỷ" },
-  { label: "Lợi nhuận", value: "10–15%" },
+  { label: "Lợi nhuận", value: "5% đến 15%" },
   { label: "Tiết giảm chi phí", value: "20%" },
 ];
 
