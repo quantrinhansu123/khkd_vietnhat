@@ -14,7 +14,7 @@ export default function SiteHeader() {
         />
         <div className="header-copy">
           <small>Hệ thống quản trị chiến lược · Việt Nhật IPT</small>
-          <h1>Mục tiêu · BSC · KPI · SWOT · TOWS</h1>
+          <h1>Kế hoạch kinh doanh 2027</h1>
           <p>Kế hoạch doanh nghiệp 2027 — từ mục tiêu đến thực thi</p>
         </div>
       </div>

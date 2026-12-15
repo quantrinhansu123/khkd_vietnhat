@@ -12,6 +12,7 @@ export type CostRow = {
   item: string;
   yearly: number;
   monthly: number | null;
+  note?: string;
   details?: CostDetail[];
 };
 
@@ -66,6 +67,7 @@ export function isValidCostRows(data: unknown): data is CostRow[] {
         typeof r.yearly === "number" &&
         Number.isFinite(r.yearly) &&
         r.yearly >= 0 &&
+        (r.note === undefined || typeof r.note === "string") &&
         (r.monthly === null ||
           (typeof r.monthly === "number" &&
             Number.isFinite(r.monthly) &&

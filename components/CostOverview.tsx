@@ -2,13 +2,14 @@
 
 import RowActions from "@/components/RowActions";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import CostDetailModal from "@/components/CostDetailModal";
 import {
   defaultCostRows,
   detailsFor,
   loadCostRows,
   loadCostMonths,
+  MONTHLY_COST_STORAGE_KEY,
   saveCostRows,
   validDetails,
   type CostRow,
@@ -25,6 +26,9 @@ export default function CostOverview() {
   const [selectedPeriod, setSelectedPeriod] = useState(1);
   const [months, setMonths] = useState<CostMonth[]>([]);
   const [allocationError, setAllocationError] = useState(false);
+  const [entryError, setEntryError] = useState("");
+  const [editingExpense, setEditingExpense] = useState<CostRow | null>(null);
+  const entryDialog = useRef<HTMLDialogElement>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
   const [deleted, setDeleted] = useState<{ row: CostRow; index: number } | null>(
     null
@@ -85,6 +89,75 @@ export default function CostOverview() {
     .filter((row) => row.monthly === null)
     .reduce((sum, row) => sum + periodAmount(row), 0);
 
+  const monthAmounts = months[selectedPeriod - 1]?.amounts ?? {};
+  const visibleRows = yearly ? rows : rows.filter((row) =>
+    row.yearly > 0 || defaultCostRows.some((entry) => entry.id === row.id)
+    || selectedMonths.some((month) => Object.hasOwn(month.amounts, row.id))
+  );
+
+  function removeMonthlyCost(row: CostRow) {
+    if (!window.confirm(`Xóa khoản chi “${row.item}” của tháng ${selectedPeriod}?`)) return;
+    try {
+      const saved = loadCostMonths();
+      if (!saved) throw new Error();
+      const next = saved.map((month, index) => {
+        if (index !== selectedPeriod - 1) return month;
+        const amounts = { ...month.amounts };
+        delete amounts[row.id];
+        return { ...month, amounts };
+      });
+      localStorage.setItem(MONTHLY_COST_STORAGE_KEY, JSON.stringify(next));
+      setMonths(next);
+      setAllocationError(false);
+    } catch {
+      setAllocationError(true);
+    }
+  }
+
+  function addMonthlyCost(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const item = String(data.get("item") ?? "").trim();
+    const value = Number(data.get("amount"));
+    if (!item || !Number.isFinite(value) || value <= 0) {
+      setEntryError("Nhập tên khoản mục và số tiền lớn hơn 0.");
+      return;
+    }
+    try {
+      const saved = loadCostMonths() ?? Array.from({ length: 12 }, (): CostMonth => ({
+        amounts: {}, work: "", result: "", costType: "Chi an toàn",
+      }));
+      const index = selectedPeriod - 1;
+      const month = saved[index];
+      if (month.costType === "Thu") {
+        setEntryError("Tháng này đang được đặt là Thu. Chọn tháng chi để thêm khoản chi.");
+        return;
+      }
+      const id = editingExpense?.id ?? crypto.randomUUID();
+      const yearly = editingExpense?.yearly ?? 0;
+      const cost = {
+        ...editingExpense,
+        id, item, yearly, monthly: data.get("kind") === "one-off" ? null : yearly / 12,
+        note: String(data.get("note") ?? "").trim(),
+      };
+      const nextRows = editingExpense ? rows.map((row) => row.id === id ? cost : row) : [...rows, cost];
+      const nextMonths = saved.map((entry, i) => i === index
+        ? { ...entry, amounts: { ...entry.amounts, [id]: value } }
+        : entry);
+      localStorage.setItem(MONTHLY_COST_STORAGE_KEY, JSON.stringify(nextMonths));
+      if (!saveCostRows(nextRows)) {
+        localStorage.setItem(MONTHLY_COST_STORAGE_KEY, JSON.stringify(saved));
+        throw new Error("Cannot save cost rows");
+      }
+      setMonths(nextMonths);
+      setRows(nextRows);
+      setAllocationError(false);
+      entryDialog.current?.close();
+    } catch {
+      setEntryError("Không thể lưu khoản chi trên trình duyệt. Vui lòng thử lại.");
+    }
+  }
+
   return (
     <section id="cost-overview">
       <h2>01c / Tổng quan cơ cấu chi phí</h2>
@@ -127,6 +200,9 @@ export default function CostOverview() {
       </div>
 
       <div className="cf-toolbar" style={{ marginTop: 14 }}>
+        {period === "month" && <button type="button" disabled={!ready} onClick={() => entryDialog.current?.showModal()}>
+          + Thêm khoản chi
+        </button>}
         {yearly && <button
           type="button"
           onClick={() =>
@@ -144,6 +220,29 @@ export default function CostOverview() {
           + Thêm mới
         </button>}
       </div>
+
+      <dialog ref={entryDialog} className="cost-detail-modal personnel-dialog" aria-labelledby="monthly-entry-title"
+        onClose={() => {
+          entryDialog.current?.querySelector("form")?.reset();
+          setEntryError("");
+          setEditingExpense(null);
+        }}>
+        <form key={editingExpense?.id ?? "new"} onSubmit={addMonthlyCost}>
+          <h3 id="monthly-entry-title">{editingExpense ? "Sửa khoản chi" : "Thêm khoản chi"} · Tháng {selectedPeriod}</h3>
+          <p><label>Khoản mục <input className="kaizen-input" name="item" defaultValue={editingExpense?.item} required autoFocus /></label></p>
+          <p><label>Loại chi phí <select className="kaizen-select" name="kind" defaultValue={editingExpense?.monthly === null ? "one-off" : "recurring"}>
+            <option value="recurring">Vận hành</option>
+            <option value="one-off">Đầu tư một lần</option>
+          </select></label></p>
+          <p><label>Số tiền (triệu đồng) <input className="kaizen-input" name="amount" type="number" min="0" step="any" defaultValue={editingExpense ? monthAmounts[editingExpense.id] : undefined} required /></label></p>
+          <p><label>Ghi chú <textarea className="kaizen-input" name="note" rows={3} defaultValue={editingExpense?.note} /></label></p>
+          {entryError && <p role="alert">{entryError}</p>}
+          <div className="cost-modal-actions">
+            <button type="button" onClick={() => entryDialog.current?.close()}>Hủy</button>
+            <button type="submit">Lưu khoản chi</button>
+          </div>
+        </form>
+      </dialog>
 
       {deleted && (
         <p>
@@ -172,15 +271,23 @@ export default function CostOverview() {
               <th>Loại</th>
               {yearly && <th>BQ tháng (tr)</th>}
               <th>{periodLabel} (tr)</th>
-              {yearly && <th>Thao tác</th>}
+              {period !== "quarter" && <th>Thao tác</th>}
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => !yearly ? (
+            {visibleRows.map((row) => !yearly ? (
               <tr key={row.id}>
-                <th scope="row">{row.item}</th>
+                <th scope="row">{row.item}{row.note && <div style={{ whiteSpace: "pre-wrap", fontWeight: 400, textTransform: "none" }}>{row.note}</div>}</th>
                 <td>{row.monthly === null ? "Đầu tư một lần" : "Vận hành"}</td>
                 <td>{fmt(periodAmount(row))}</td>
+                {period === "month" && <td><RowActions>
+                  <button type="button" disabled={!ready || months[selectedPeriod - 1]?.costType === "Thu"} onClick={() => {
+                    setEditingExpense(row);
+                    entryDialog.current?.showModal();
+                  }}>Sửa</button>
+                  <button type="button" disabled={!Object.hasOwn(monthAmounts, row.id) || months[selectedPeriod - 1]?.costType === "Thu"}
+                    onClick={() => removeMonthlyCost(row)}>Xóa</button>
+                </RowActions></td>}
               </tr>
             ) : (
               <tr key={row.id}>
@@ -262,7 +369,7 @@ export default function CostOverview() {
               <td>
                 <b>{fmt(total)}</b>
               </td>
-              {yearly && <td />}
+              {period !== "quarter" && <td />}
             </tr>
           </tfoot>
         </table>

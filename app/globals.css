@@ -393,11 +393,9 @@ h3 {
 }
 
 .row-actions-panel {
+  position: fixed;
   inset: auto;
-  top: anchor(bottom);
-  right: anchor(right);
-  position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
-  margin: 4px 0;
+  margin: 0;
   padding: 4px;
   min-width: 110px;
   border: 1px solid var(--line);
