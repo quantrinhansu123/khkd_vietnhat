@@ -1,6 +1,8 @@
 "use client";
 
-import { useId, useRef, type ReactNode } from "react";
+import { Children, cloneElement, isValidElement, useId, useRef, type ReactNode } from "react";
+
+const actionIcons = { Xem: "◉", Sửa: "✎", "Xóa": "⌫", "Xem / Sửa": "✎" } as const;
 
 export default function RowActions({ children }: { children: ReactNode }) {
   const id = useId();
@@ -26,7 +28,13 @@ export default function RowActions({ children }: { children: ReactNode }) {
           event.currentTarget.hidePopover();
         }
       }}>
-        {children}
+        {Children.map(children, (child) => {
+          if (!isValidElement<{ children?: ReactNode }>(child) || child.type !== "button") return child;
+          const label = child.props.children;
+          if (typeof label !== "string" || !Object.hasOwn(actionIcons, label.trim())) return child;
+          const icon = actionIcons[label.trim() as keyof typeof actionIcons];
+          return cloneElement(child, {}, <><span className="row-action-icon" aria-hidden="true">{icon}</span>{label}</>);
+        })}
       </div>
     </>
   );

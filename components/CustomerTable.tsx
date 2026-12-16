@@ -1,7 +1,7 @@
 "use client";
 
 import RowActions from "@/components/RowActions";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Customer } from "@/lib/customer";
 
 const STORAGE_KEY = "khkd-customers-v1";
@@ -43,10 +43,6 @@ function blankRow(): Customer {
     orders: "",
     characteristics: [],
   };
-}
-
-function csvCell(v: string) {
-  return `"${v.replace(/"/g, '""')}"`;
 }
 
 function CharacteristicPicker({ selected, suggestions, onChange }: {
@@ -132,7 +128,7 @@ export default function CustomerTable() {
         setBaseline(result.rows);
         setRows([...imported, ...result.rows]);
         setLoaded(true);
-        setMessage(imported.length ? "Có dữ liệu cũ trong trình duyệt. Bấm Lưu để chuyển lên Supabase." : "Đã tải dữ liệu từ Supabase.");
+        setMessage(imported.length ? "Đang chuyển dữ liệu cũ lên Supabase…" : "Đã tải dữ liệu từ Supabase.");
       } catch (e) {
         if (!cancelled) { setError(e instanceof Error ? e.message : "Không tải được dữ liệu."); setMessage(""); }
       }
@@ -148,7 +144,7 @@ export default function CustomerTable() {
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
 
-  async function save() {
+  const save = useCallback(async () => {
     if (rows.some(r => !r.name.trim())) { setError("Vui lòng nhập Tên khách cho tất cả các dòng trước khi lưu."); return; }
     setSaving(true);
     setError("");
@@ -168,7 +164,13 @@ export default function CustomerTable() {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Không lưu được dữ liệu. Hãy thử lại.");
     } finally { setSaving(false); }
-  }
+  }, [rows, baseline]);
+
+  useEffect(() => {
+    if (!loaded || !dirty || saving || error || rows.some((row) => !row.name.trim())) return;
+    const timer = window.setTimeout(() => void save(), 700);
+    return () => window.clearTimeout(timer);
+  }, [loaded, dirty, saving, error, rows, save]);
 
   useEffect(() => {
     if (!loaded) return;
@@ -190,49 +192,30 @@ export default function CustomerTable() {
   }, [rows, query]);
 
   function update<K extends keyof Omit<Customer, "id">>(id: string, key: K, value: Customer[K]) {
+    setError("");
     setRows((prev) => prev.map((r) => (r.id === id ? { ...r, [key]: value } : r)));
   }
 
   function addRow() {
+    setError("");
     setQuery("");
     setRows((prev) => [blankRow(), ...prev]);
   }
 
   function removeRow(id: string) {
+    setError("");
     setRows((prev) => prev.filter((r) => r.id !== id));
   }
 
-  function exportCsv() {
-    const header = [...COLUMNS.map(c => csvCell(c.label)), csvCell("Đặc điểm")].join(",");
-    const lines = rows.map(r => [...COLUMNS.map(c => csvCell(r[c.key])), csvCell(r.characteristics.join(", "))].join(","));
-    const blob = new Blob(["﻿" + [header, ...lines].join("\r\n")], {
-      type: "text/csv;charset=utf-8",
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "khach-hang.csv";
-    a.click();
-    URL.revokeObjectURL(url);
-  }
 
   return (
     <section id="khach-hang">
       <h2>Khách hàng</h2>
-      <p>
-        Sửa trực tiếp trên bảng, sau đó bấm Lưu để lưu thay đổi vào Supabase.
-        Thao tác xóa cũng có hiệu lực sau khi bấm Lưu.
-      </p>
+      <p>Sửa trực tiếp trên bảng. Thay đổi được tự động lưu sau khi nhập tên khách.</p>
 
       <div className="cust-toolbar">
         <button type="button" onClick={addRow} disabled={!loaded || saving}>
           + Thêm khách hàng
-        </button>
-        <button type="button" onClick={save} disabled={!loaded || saving || !dirty}>
-          {saving ? "Đang lưu…" : "Lưu"}
-        </button>
-        <button type="button" onClick={exportCsv} disabled={rows.length === 0}>
-          Xuất CSV
         </button>
         <input
           type="search"
@@ -245,14 +228,16 @@ export default function CustomerTable() {
           {visible.length}/{rows.length} khách
         </span>
       </div>
-      <p role="status">{dirty ? "Có thay đổi chưa lưu vào Supabase." : message}</p>
+      <p role="status">{saving ? "Đang tự động lưu…" : dirty
+        ? rows.some((row) => !row.name.trim()) ? "Nhập tên khách để tự động lưu." : error ? "Chưa lưu được thay đổi." : "Đang chờ tự động lưu…"
+        : message}</p>
       {error && <p role="alert" style={{ color: "#d65a5a" }}>{error}</p>}
       {!loaded && error && <button type="button" onClick={() => setReload(n => n + 1)}>Thử tải lại</button>}
+      {loaded && error && dirty && <button type="button" disabled={saving} onClick={() => void save()}>Thử lại</button>}
 
       {saveError && (
         <p style={{ color: "#d65a5a" }}>
-          Không lưu được vào trình duyệt (có thể đang bật chế độ riêng tư hoặc
-          chặn lưu trữ). Hãy xuất CSV trước khi đóng trang.
+          Không lưu được bản sao dữ liệu trên trình duyệt.
         </p>
       )}
 
@@ -262,7 +247,7 @@ export default function CustomerTable() {
         ))}
       </datalist>
 
-      <fieldset disabled={!loaded || saving} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+      <fieldset disabled={!loaded} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
       <div className="scroll">
         <table className="cust-table">
           <thead>

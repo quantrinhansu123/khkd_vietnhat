@@ -131,6 +131,9 @@
 .monthly-cost-table input[type="number"] { min-width: 110px; width: 100%; }
 .monthly-cost-table .kaizen-area { min-width: 260px; width: 100%; resize: vertical; }
 .monthly-cost-table td { vertical-align: top; }
+.monthly-cost-items { margin-top: 6px; }
+.monthly-cost-items summary { cursor: pointer; }
+.monthly-cost-items label { display: grid; gap: 3px; margin-top: 6px; }
 
 .cost-track {
   height: 6px;
@@ -432,7 +435,7 @@ h3 {
   inset: auto;
   margin: 0;
   padding: 4px;
-  min-width: 110px;
+  min-width: 132px;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--surface);
@@ -445,6 +448,13 @@ h3 {
   padding: 8px 12px;
   text-align: left;
   white-space: nowrap;
+}
+
+.row-action-icon {
+  display: inline-block;
+  width: 1.2em;
+  margin-inline-end: 6px;
+  text-align: center;
 }
 
 .overview-panels {
@@ -1204,7 +1214,7 @@ footer {
 
 .pillars {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 10px;
   padding: 14px 10px;
   background: linear-gradient(180deg, #e8eef4, #f2f5f8);
@@ -1273,6 +1283,13 @@ footer {
 .pillar-editor {
   flex: 1;
   min-width: 0;
+}
+
+.overview-target-percent {
+  display: block;
+  margin-top: 3px;
+  color: #475569;
+  white-space: nowrap;
 }
 
 .pillar-editor input {
@@ -1409,7 +1426,7 @@ footer {
 
 @media (max-width: 1400px) {
   .pillars {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 

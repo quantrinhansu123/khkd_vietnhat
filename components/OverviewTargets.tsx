@@ -10,6 +10,18 @@ type Target = { id: string; ten: string; nhom: Category; gia_tri: number[] };
 const monthHeaders = Array.from({ length: 12 }, (_, index) => `Tháng ${index + 1}`);
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
 const formatNumber = (value: number) => value.toLocaleString("vi-VN", { maximumFractionDigits: 20 });
+const annualRevenueGoal = 30_000_000_000;
+const revenuePercent = new Intl.NumberFormat("vi-VN", { style: "percent", maximumFractionDigits: 2 });
+
+function TargetValue({ value, sales, total = false }: { value: number; sales: boolean; total?: boolean }) {
+  const display = formatNumber(value);
+  return (
+    <>
+      {total ? <strong>{display}</strong> : display}
+      {sales && <small className="overview-target-percent">{revenuePercent.format(value / annualRevenueGoal)} của 30 tỷ</small>}
+    </>
+  );
+}
 
 function formatInput(input: HTMLInputElement) {
   const raw = input.value.trim().replaceAll(".", "");
@@ -138,11 +150,11 @@ export default function OverviewTargets() {
             {visibleTargets.map((row) => (
               <tr key={row.id}>
                 <th scope="row">{row.ten}</th>
-                {headers.map((label, index) => <td key={label}>{formatNumber(monthly
+                {headers.map((label, index) => <td key={label}><TargetValue sales={row.nhom === "sales"} value={monthly
                   ? row.gia_tri[firstMonth + index] ?? 0
-                  : sum(row.gia_tri.slice(index * 3, index * 3 + 3)))}</td>)}
-                {monthly && <td><strong>{formatNumber(sum(row.gia_tri.slice(firstMonth, firstMonth + 3)))}</strong></td>}
-                <td><strong>{formatNumber(sum(row.gia_tri))}</strong></td>
+                  : sum(row.gia_tri.slice(index * 3, index * 3 + 3))} /></td>)}
+                {monthly && <td><TargetValue sales={row.nhom === "sales"} total value={sum(row.gia_tri.slice(firstMonth, firstMonth + 3))} /></td>}
+                <td><TargetValue sales={row.nhom === "sales"} total value={sum(row.gia_tri)} /></td>
                 <td style={{ whiteSpace: "nowrap" }}>
                   <RowActions>
                     <button type="button" disabled={busy} onClick={() => open(row, true)}>Xem</button>

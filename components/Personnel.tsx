@@ -87,10 +87,12 @@ export default function Personnel() {
 
   return (
     <section id="personnel">
-      <h2>Danh sách nhân sự</h2>
-      <button type="button" disabled={!ready} onClick={() => { setError(""); dialog.current?.showModal(); }}>
-        Thêm nhân sự
-      </button>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, marginBottom: 16 }}>
+        <h2 style={{ margin: 0 }}>Danh sách nhân sự</h2>
+        <button type="button" style={{ flexShrink: 0 }} disabled={!ready} onClick={() => { setError(""); dialog.current?.showModal(); }}>
+          Thêm nhân sự
+        </button>
+      </div>
       <dialog
         ref={dialog}
         className="cost-detail-modal personnel-dialog"

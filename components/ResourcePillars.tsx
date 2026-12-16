@@ -10,6 +10,7 @@ const foundations = [
 ];
 
 const storageKey = "bsc-resource-pillar-items";
+const mapPillars = resourcePillars.filter(({ name }) => name !== "Vốn và ngân sách");
 
 export default function ResourcePillars() {
   const [items, setItems] = useState<Record<string, string[]>>({});
@@ -84,7 +85,7 @@ export default function ResourcePillars() {
 
       {error && <p role="alert">{error}</p>}
       <div className="pillars">
-        {resourcePillars.map((p) => {
+        {mapPillars.map((p) => {
           const list = items[p.name] ?? p.detail;
           const active = editor?.pillar === p.name ? editor : null;
 

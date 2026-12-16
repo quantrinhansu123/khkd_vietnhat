@@ -18,19 +18,49 @@ export type CostRow = {
 
 export const COST_STORAGE_KEY = "khkd-costs-v1";
 export const MONTHLY_COST_STORAGE_KEY = "khkd-monthly-cost-allocation-v1";
+
+export function allocatedExpense(month: CostMonth | undefined, id: string) {
+  if (!month) return undefined;
+  const values = [month, ...(month.entries ?? [])]
+    .filter((entry) => !entry.deleted && entry.costType !== "Thu")
+    .map((entry) => entry.amounts[id]).filter((value) => value !== undefined);
+  return values.length ? values.reduce((sum, value) => sum + value, 0) : undefined;
+}
 export const costTypes = ["Thu", "Chi an toàn", "Chi mạo hiểm"] as const;
 export type CostType = typeof costTypes[number];
-export type CostMonth = { amounts: Record<string, number>; work: string; result: string; costType?: CostType };
+export type CostAllocation = { amounts: Record<string, number>; work: string; result: string; explanation?: string; costType?: CostType; deleted?: boolean };
+export type CostMonth = CostAllocation & { entries?: (CostAllocation & { id: string })[] };
+
+export function summarizeCostPeriod(months: CostMonth[], costs: { id: string; monthly: number | null }[], fromMonth: number, toMonth: number) {
+  let operating = 0;
+  let oneOff = 0;
+  for (const month of months.slice(fromMonth - 1, toMonth)) {
+    for (const cost of costs) {
+      const amount = allocatedExpense(month, cost.id) ?? 0;
+      if (cost.monthly === null) oneOff += amount;
+      else operating += amount;
+    }
+  }
+  return { total: operating + oneOff, operating, oneOff };
+}
+
+function validAllocation(month: CostAllocation) {
+  return month && typeof month.work === "string" && typeof month.result === "string" &&
+    (month.deleted === undefined || typeof month.deleted === "boolean") &&
+    (month.explanation === undefined || typeof month.explanation === "string") &&
+    (month.costType === undefined || costTypes.includes(month.costType)) &&
+    month.amounts && typeof month.amounts === "object" && !Array.isArray(month.amounts) &&
+    Object.values(month.amounts).every((amount) => typeof amount === "number" && Number.isFinite(amount) && amount >= 0);
+}
 
 export function loadCostMonths(): CostMonth[] | null {
   const raw = localStorage.getItem(MONTHLY_COST_STORAGE_KEY);
   if (!raw) return null;
   const months = JSON.parse(raw);
   return Array.isArray(months) && months.length === 12 && months.every((month) =>
-    month && typeof month.work === "string" && typeof month.result === "string" &&
-    (month.costType === undefined || costTypes.includes(month.costType)) &&
-    month.amounts && typeof month.amounts === "object" && !Array.isArray(month.amounts) &&
-    Object.values(month.amounts).every((amount) => typeof amount === "number" && Number.isFinite(amount) && amount >= 0)
+    validAllocation(month) && (month.entries === undefined || (Array.isArray(month.entries) &&
+      month.entries.every((entry: CostAllocation & { id: string }) => validAllocation(entry) && typeof entry.id === "string") &&
+      new Set(month.entries.map((entry: { id: string }) => entry.id)).size === month.entries.length))
   ) ? months : null;
 }
 

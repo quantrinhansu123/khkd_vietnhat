@@ -1,43 +1,93 @@
-﻿const modules = [
-  ["BHTY", "Tiếp cận khách hàng theo bốn bước Biết, Hiểu, Tin và Yêu."],
-  ["AIDA", "Xây dựng điểm chạm qua bốn giai đoạn: thu hút, tạo quan tâm, khơi gợi mong muốn và thúc đẩy hành động."],
-  ["Phễu khách hàng", "Mô tả hành trình từ nhận biết, hỏi hàng, tư vấn và báo giá đến mua hàng và mua lại."],
-  ["Khung 6P", "Rà soát các yếu tố cần phối hợp khi xây dựng phương án kinh doanh."],
-  ["SWOT", "Nhận diện điểm mạnh, điểm yếu, cơ hội và thách thức."],
-  ["TOWS", "Kết hợp các yếu tố SWOT để đề xuất hướng hành động."],
-  ["Phân tích đối thủ", "So sánh sản phẩm, giá, kênh bán và điểm khác biệt trên thị trường."],
-  ["SMART", "Xác định mục tiêu cụ thể, đo được, khả thi, phù hợp và có thời hạn."],
-  ["Kaizen", "Ghi nhận vấn đề, đề xuất cải tiến và đánh giá kết quả."],
-] as const;
+"use client";
 
-const groups = [
-  { title: "Quy trình", items: ["Kaizen", "SWOT", "TOWS", "SMART"] },
-  { title: "Khách hàng", items: ["AIDA", "BHTY", "Phễu khách hàng"] },
-  { title: "MKT", items: ["Khung 6P", "Phân tích đối thủ"] },
-];
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import RowActions from "@/components/RowActions";
+
+type Procedure = { id: string; name: string; content: string };
+const storageKey = "khkd-detailed-procedures-v1";
 
 export default function ProcessKitPage() {
+  const [rows, setRows] = useState<Procedure[]>([]);
+  const [ready, setReady] = useState(false);
+  const [error, setError] = useState("");
+  const [editor, setEditor] = useState<{ row?: Procedure; view?: boolean } | null>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    try {
+      const saved: unknown = JSON.parse(localStorage.getItem(storageKey) ?? "[]");
+      if (!Array.isArray(saved) || !saved.every((row) => row && typeof row.id === "string" && typeof row.name === "string" && typeof row.content === "string")) throw new Error();
+      setRows(saved);
+      setReady(true);
+    } catch { setError("Không thể đọc quy trình đã lưu. Vui lòng tải lại trang."); }
+  }, []);
+
+  useEffect(() => {
+    if (editor) dialog.current?.showModal();
+  }, [editor]);
+
+  function persist(next: Procedure[]) {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(next));
+      setRows(next);
+      setError("");
+      return true;
+    } catch {
+      setError("Không thể lưu quy trình trên trình duyệt. Vui lòng thử lại.");
+      return false;
+    }
+  }
+
+  function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!ready || !editor || editor.view) return;
+    const fields = new FormData(event.currentTarget);
+    const name = String(fields.get("name") ?? "").trim();
+    const content = String(fields.get("content") ?? "").trim();
+    if (!name || !content) return setError("Vui lòng nhập tên quy trình và nội dung chi tiết.");
+    const row = { id: editor.row?.id ?? crypto.randomUUID(), name, content };
+    if (persist(editor.row ? rows.map((item) => item.id === row.id ? row : item) : [...rows, row])) dialog.current?.close();
+  }
+
   return (
-    <div id="product-kit" className="product-kit" role="region" aria-labelledby="product-kit-title">
-      <div className="product-kit-head">
-        <h2 id="product-kit-title">Giới thiệu bộ quy trình vận hành</h2>
-        <p>Các phương pháp tham khảo để xây dựng kế hoạch kinh doanh, tiếp cận khách hàng và cải tiến quy trình.</p>
+    <section>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, marginBottom: 16 }}>
+        <h2 style={{ margin: 0 }}>Bộ quy trình chi tiết</h2>
+        <button type="button" disabled={!ready} onClick={() => { setError(""); setEditor({}); }}>+ Thêm quy trình</button>
       </div>
-      <div className="product-kit-body">
-        {groups.map(({ title, items }) => (
-          <div key={title} style={{ marginBottom: 20 }}>
-            <h3>{title}</h3>
-            <div className="grid">
-              {items.map((name) => (
-                <article className="tile" key={name}>
-                  <h4 style={{ margin: "0 0 8px" }}>{name}</h4>
-                  <p style={{ margin: 0 }}>{modules.find(([label]) => label === name)?.[1]}</p>
-                </article>
-              ))}
-            </div>
+      {!editor && error && <p role="alert">{error}</p>}
+      <div className="scroll">
+        <table className="kaizen-table">
+          <thead><tr><th scope="col">Tên quy trình</th><th scope="col">Nội dung chi tiết</th><th scope="col">Thao tác</th></tr></thead>
+          <tbody>
+            {!rows.length && <tr><td colSpan={3}>{ready ? "Chưa có quy trình. Bấm Thêm quy trình để nhập nội dung chi tiết." : "Đang tải…"}</td></tr>}
+            {rows.map((row) => <tr key={row.id}>
+              <td>{row.name}</td>
+              <td style={{ maxWidth: 800, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{row.content}</td>
+              <td><RowActions>
+                <button type="button" onClick={() => { setError(""); setEditor({ row, view: true }); }}>Xem</button>
+                <button type="button" disabled={!ready} onClick={() => { setError(""); setEditor({ row }); }}>Sửa</button>
+                <button type="button" disabled={!ready} onClick={() => {
+                  if (window.confirm(`Xóa quy trình “${row.name}”?`)) persist(rows.filter((item) => item.id !== row.id));
+                }}>Xóa</button>
+              </RowActions></td>
+            </tr>)}
+          </tbody>
+        </table>
+      </div>
+      <dialog ref={dialog} className="cost-detail-modal personnel-dialog" aria-labelledby="procedure-editor-title" onClose={() => { setEditor(null); setError(""); }}>
+        {editor && <form onSubmit={save}>
+          <h3 id="procedure-editor-title">{editor.view ? "Xem quy trình" : editor.row ? "Sửa quy trình" : "Thêm quy trình"}</h3>
+          <p><label>Tên quy trình <input className="kaizen-input" name="name" defaultValue={editor.row?.name} readOnly={editor.view} required autoFocus /></label></p>
+          <p><label>Nội dung chi tiết <textarea className="kaizen-input" name="content" rows={12} defaultValue={editor.row?.content} readOnly={editor.view} required
+            placeholder="Nhập mục đích, người phụ trách, các bước thực hiện và kết quả cần đạt…" style={{ resize: "vertical" }} /></label></p>
+          {error && <p role="alert">{error}</p>}
+          <div className="cost-modal-actions">
+            <button type="button" onClick={() => dialog.current?.close()}>{editor.view ? "Đóng" : "Hủy"}</button>
+            {!editor.view && <button type="submit">Lưu quy trình</button>}
           </div>
-        ))}
-      </div>
-    </div>
+        </form>}
+      </dialog>
+    </section>
   );
 }

@@ -1,0 +1,59 @@
+.goalBox {
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 12px;
+  margin: 16px 0;
+  min-width: 0;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.goalBox .tags {
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 16px;
+  background: #f8fafc;
+  overflow-wrap: anywhere;
+}
+
+label.tag {
+  cursor: pointer;
+}
+
+.selected {
+  background: #e6f5f1;
+  border-color: #0f766e;
+}
+
+.tag input[type="checkbox"] {
+  flex-shrink: 0;
+  margin: 0;
+}
+
+.tag:focus-within {
+  outline: 2px solid #0f766e;
+  outline-offset: 1px;
+}
+
+.goalInput {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.goalInput input {
+  flex: 1 1 200px;
+}

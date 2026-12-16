@@ -1,0 +1,100 @@
+.editor {
+  display: grid;
+  gap: 16px;
+}
+
+.editorField {
+  display: grid;
+  gap: 6px;
+}
+
+.personnelChoices {
+  margin: 0;
+  padding: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.readOnlyTag {
+  cursor: default;
+}
+
+.noteText {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  min-width: 180px;
+  max-width: 320px;
+}
+
+.note {
+  min-width: 240px;
+  min-height: 80px;
+  resize: vertical;
+  white-space: pre-wrap;
+}
+
+.priority {
+  min-width: 130px;
+}
+
+.priority[data-priority="low"] {
+  background: #f0fdf4;
+  color: #166534;
+}
+
+.priority[data-priority="medium"] {
+  background: #eff6ff;
+  color: #1e40af;
+}
+
+.priority[data-priority="high"] {
+  background: #fffbeb;
+  color: #92400e;
+}
+
+.priority[data-priority="urgent"] {
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.ownerTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 220px;
+  max-width: 360px;
+}
+
+.ownerTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  background: #fff;
+  color: #475569;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.ownerTag.selected {
+  border-color: #0f766e;
+  background: #e6f5f1;
+  color: #115e59;
+}
+
+.ownerTag:focus-within {
+  outline: 2px solid #0f766e;
+  outline-offset: 2px;
+}
+
+.ownerTag input[type="checkbox"] {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: #0f766e;
+  flex-shrink: 0;
+}

@@ -3,7 +3,7 @@
 import RowActions from "@/components/RowActions";
 import { useEffect, useRef, useState, type ClipboardEvent, type FormEvent } from "react";
 
-type Product = { code: string; name: string; image: string; description: string };
+type Product = { code: string; name: string; image: string; description: string; category?: string };
 type Mode = "add" | "view" | "edit";
 const storageKey = "khkd-products";
 const maxImageBytes = 10 * 1024 * 1024;
@@ -61,6 +61,18 @@ export default function Products() {
   const dialog = useRef<HTMLDialogElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const saving = useRef(false);
+  const categoryNames = Array.from(new Set(products.map((product) => product.category?.trim() || "").filter(Boolean)))
+    .sort((a, b) => a.localeCompare(b, "vi"));
+  const groupedProducts = new Map<string, Product[]>();
+  for (const product of products) {
+    const category = product.category?.trim() || "";
+    const group = groupedProducts.get(category) ?? [];
+    group.push(product);
+    groupedProducts.set(category, group);
+  }
+  const groups = Array.from(groupedProducts).sort(([a], [b]) =>
+    !a ? 1 : !b ? -1 : a.localeCompare(b, "vi")
+  );
 
   useEffect(() => {
     void productStorage().then((catalog) => {
@@ -119,11 +131,14 @@ export default function Products() {
     event.preventDefault();
     if (mode === "view") return;
     const fields = new FormData(event.currentTarget);
+    const enteredCategory = String(fields.get("category") ?? "").trim().replace(/\s+/g, " ");
+    const category = categoryNames.find((name) => name.toLocaleLowerCase("vi") === enteredCategory.toLocaleLowerCase("vi")) ?? enteredCategory;
     const product = {
       code: String(fields.get("code")).trim(),
       name: String(fields.get("name")).trim(),
       image: imageValue.trim(),
       description: String(fields.get("description")).trim(),
+      category,
     };
     if (!product.code || !product.name) return setError("Vui lòng nhập mã và tên sản phẩm.");
     if (products.some((row) => row !== selected && row.code.toLowerCase() === product.code.toLowerCase())) {
@@ -144,9 +159,16 @@ export default function Products() {
       <div className="scroll" style={{ marginTop: 16 }}>
         <table className="kaizen-table">
           <thead><tr><th>Ảnh</th><th>Tên SP</th><th>Mã SP</th><th>Mô tả</th><th>Thao tác</th></tr></thead>
-          <tbody>
+          {products.length === 0 && <tbody>
             {products.length === 0 && <tr><td colSpan={5}>{ready ? "Chưa có sản phẩm." : error || "Đang tải…"}</td></tr>}
-            {products.map((product) => (
+          </tbody>}
+          {groups.map(([category, group]) => <tbody key={category}>
+            <tr>
+              <th colSpan={5} scope="rowgroup" style={{ background: "#eaf3f5", color: "#163b56" }}>
+                Loại SP: {category || "Chưa phân loại"} ({group.length})
+              </th>
+            </tr>
+            {group.map((product) => (
               <tr key={product.code}>
                 <td>{product.image ? <img className="product-table-image" src={product.image} alt={product.name} width={160} height={160} loading="lazy" /> : "—"}</td>
                 <td><strong className="product-table-name">{product.name}</strong></td>
@@ -163,7 +185,7 @@ export default function Products() {
                 </td>
               </tr>
             ))}
-          </tbody>
+          </tbody>)}
         </table>
       </div>
       <dialog ref={dialog} className="cost-detail-modal personnel-dialog" aria-labelledby="product-dialog-title" onPaste={onImagePaste}
@@ -173,6 +195,14 @@ export default function Products() {
           <fieldset disabled={mode === "view"} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
             <p><label>Mã SP <input className="kaizen-input" name="code" defaultValue={selected?.code} required autoFocus /></label></p>
             <p><label>Tên SP <input className="kaizen-input" name="name" defaultValue={selected?.name} required /></label></p>
+            <p>
+              <label>Loại SP
+                <input className="kaizen-input" name="category" list="product-category-options" defaultValue={selected?.category ?? ""} placeholder="Chọn loại có sẵn hoặc nhập loại mới" />
+              </label>
+              <datalist id="product-category-options">
+                {categoryNames.map((category) => <option key={category} value={category} />)}
+              </datalist>
+            </p>
             <p>
               <label>
                 Ảnh

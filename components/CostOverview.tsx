@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import CostDetailModal from "@/components/CostDetailModal";
 import {
+  allocatedExpense,
   defaultCostRows,
   detailsFor,
   loadCostRows,
@@ -77,27 +78,10 @@ export default function CostOverview() {
   const periodSize = period === "quarter" ? 3 : 1;
   const first = (selectedPeriod - 1) * periodSize;
   const periodLabel = yearly ? "Năm 2027" : `${period === "quarter" ? "Quý" : "Tháng"} ${selectedPeriod}`;
-  const enteredAmount = (row: CostRow, index: number) => {
-    const month = months[index];
-    return month?.costType === "Thu" ? undefined : month?.amounts[row.id];
-  };
-  const monthlyRate = (row: CostRow) => {
-    for (let index = months.length - 1; index >= 0; index--) {
-      const value = enteredAmount(row, index);
-      if (value !== undefined) return value;
-    }
-    return undefined;
-  };
-  const periodAmount = (row: CostRow) => {
-    if (period === "month") return enteredAmount(row, first) ?? 0;
-    const count = yearly ? 12 : 3;
-    const start = yearly ? 0 : first;
-    const rate = monthlyRate(row);
-    if (row.monthly === null && rate === undefined) return yearly ? row.yearly : 0;
-    return Array.from({ length: count }, (_, offset) =>
-      enteredAmount(row, start + offset) ?? (row.monthly === null ? 0 : rate ?? row.monthly)
-    ).reduce((sum, value) => sum + value, 0);
-  };
+  const periodMonths = yearly ? months : months.slice(first, first + periodSize);
+  const periodAmount = (row: CostRow) => periodMonths.reduce(
+    (sum, month) => sum + (allocatedExpense(month, row.id) ?? 0), 0,
+  );
   const total = rows.reduce((sum, row) => sum + periodAmount(row), 0);
   const opex = rows
     .filter((row) => row.monthly !== null)
@@ -106,10 +90,10 @@ export default function CostOverview() {
     .filter((row) => row.monthly === null)
     .reduce((sum, row) => sum + periodAmount(row), 0);
 
-  const monthAmounts = months[selectedPeriod - 1]?.amounts ?? {};
+  const monthAmounts = Object.fromEntries(rows.map((row) => [row.id, allocatedExpense(months[selectedPeriod - 1], row.id) ?? 0]));
   const visibleRows = yearly ? rows : rows.filter((row) =>
     row.yearly > 0 || defaultCostRows.some((entry) => entry.id === row.id)
-    || (period === "quarter" ? periodAmount(row) !== 0 : enteredAmount(row, first) !== undefined)
+    || periodMonths.some((month) => allocatedExpense(month, row.id) !== undefined)
   );
 
   function removeMonthlyCost(row: CostRow) {
@@ -121,7 +105,12 @@ export default function CostOverview() {
         if (index !== selectedPeriod - 1) return month;
         const amounts = { ...month.amounts };
         delete amounts[row.id];
-        return { ...month, amounts };
+        return { ...month, amounts, entries: month.entries?.map((entry) => {
+          if (entry.costType === "Thu") return entry;
+          const amounts = { ...entry.amounts };
+          delete amounts[row.id];
+          return { ...entry, amounts };
+        }) };
       });
       localStorage.setItem(MONTHLY_COST_STORAGE_KEY, JSON.stringify(next));
       setMonths(next);
@@ -159,7 +148,12 @@ export default function CostOverview() {
       };
       const nextRows = editingExpense ? rows.map((row) => row.id === id ? cost : row) : [...rows, cost];
       const nextMonths = saved.map((entry, i) => i === index
-        ? { ...entry, amounts: { ...entry.amounts, [id]: value } }
+        ? { ...entry, deleted: false, amounts: { ...entry.amounts, [id]: value }, entries: entry.entries?.map((allocation) => {
+          if (allocation.costType === "Thu") return allocation;
+          const amounts = { ...allocation.amounts };
+          delete amounts[id];
+          return { ...allocation, amounts };
+        }) }
         : entry);
       localStorage.setItem(MONTHLY_COST_STORAGE_KEY, JSON.stringify(nextMonths));
       if (!saveCostRows(nextRows)) {
@@ -181,7 +175,7 @@ export default function CostOverview() {
 
       <div className="grid cost-summary-grid">
         <div className="tile">
-          <small>{yearly ? "Tổng chi dự kiến năm 2027" : `Tổng chi · ${periodLabel}`}</small>
+          <small>Tổng chi đã phân bổ · {periodLabel}</small>
           <div className="big">{fmt(total)} tr</div>
         </div>
         <div className="tile">
@@ -288,8 +282,8 @@ export default function CostOverview() {
             <tr>
               <th>Khoản mục</th>
               <th>Loại</th>
-              {yearly && <th>BQ tháng (tr)</th>}
-              <th>{periodLabel} (tr)</th>
+              {yearly && <><th>Ngân sách BQ tháng (tr)</th><th>Ngân sách năm (tr)</th></>}
+              <th>Đã phân bổ · {periodLabel} (tr)</th>
               {period !== "quarter" && <th>Thao tác</th>}
             </tr>
           </thead>
@@ -341,8 +335,7 @@ export default function CostOverview() {
                       type="number"
                       min="0"
                       step="any"
-                      value={Number((periodAmount(row) / 12).toFixed(6))}
-                      readOnly={monthlyRate(row) !== undefined}
+                      value={Number(row.monthly.toFixed(6))}
                       onChange={(e) => amount(row, e.target.value, true)}
                     />
                   )}
@@ -352,11 +345,11 @@ export default function CostOverview() {
                     type="number"
                     min="0"
                     step="any"
-                    value={Number(periodAmount(row).toFixed(6))}
-                    readOnly={monthlyRate(row) !== undefined}
+                    value={Number(row.yearly.toFixed(6))}
                     onChange={(e) => amount(row, e.target.value)}
                   />
                 </td>
+                <td>{fmt(periodAmount(row))}</td>
                 <td>
                   <div className="cost-row-actions">
                     <RowActions>
@@ -386,7 +379,7 @@ export default function CostOverview() {
           <tfoot>
             <tr>
               <th scope="row">Tổng</th>
-              <td colSpan={yearly ? 2 : 1} />
+              <td colSpan={yearly ? 3 : 1} />
               <td>
                 <b>{fmt(total)}</b>
               </td>
@@ -397,9 +390,8 @@ export default function CostOverview() {
       </div>
 
       <div className="overview-table-note">
-        <p>{allocationError ? "Không đọc được dữ liệu phân bổ chi phí." : period === "month"
-          ? "Số tiền đã nhập cho tháng đang chọn."
-          : "Chi vận hành dùng số đã nhập từng tháng. Tháng còn trống dùng mức nhập gần nhất theo thứ tự tháng hoặc mức bình quân ngân sách. Đầu tư một lần chỉ cộng số đã nhập."}</p>
+        <p>{allocationError ? "Không đọc được dữ liệu phân bổ chi phí."
+          : "Tổng hợp các khoản đã nhập trong bảng phân bổ theo tháng tại Cơ cấu chi phí. Tháng chưa nhập được tính là 0."}</p>
       <p>
         Ngân sách KD số (triệu đồng). Chi tiết đầy đủ tại tab{" "}
         <Link href="/co-cau-chi-phi">Cơ cấu chi phí</Link>.

@@ -42,7 +42,7 @@ function today() {
 
 const fmt = (n: number) => n.toLocaleString("vi-VN");
 
-export default function CrmCare() {
+export default function CrmCare({ scriptsOnly = false }: { scriptsOnly?: boolean }) {
   const [tab, setTab] = useState<CrmFeatureTab>("queue");
   const [rows, setRows] = useState<CareRow[]>(() =>
     crmCareSeed.map((e) => ({ ...e, id: newId() }))
@@ -158,6 +158,108 @@ export default function CrmCare() {
       prev.map((r) => (r.id === id ? { ...r, [key]: value } : r))
     );
   }
+
+  const scriptPanel = (
+        <div className="crm-panel">
+          <button
+            type="button"
+            onClick={() =>
+              setScripts((prev) => [
+                {
+                  id: newId(),
+                  name: "Kịch bản mới",
+                  stage: "Hiểu",
+                  channel: "Zalo",
+                  content: "",
+                },
+                ...prev,
+              ])
+            }
+          >
+            + Thêm kịch bản
+          </button>
+          <div className="scroll" style={{ marginTop: 12 }}>
+            <table className="kaizen-table crm-table">
+              <thead>
+                <tr>
+                  <th>Tên</th>
+                  <th>Giai đoạn</th>
+                  <th>Kênh</th>
+                  <th>Nội dung thoại</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {scripts.map((row) => (
+                  <tr key={row.id}>
+                    <td>
+                      <input
+                        className="kaizen-input"
+                        value={row.name}
+                        onChange={(e) =>
+                          updateScript(row.id, "name", e.target.value)
+                        }
+                      />
+                    </td>
+                    <td>
+                      <select
+                        className="kaizen-select"
+                        value={row.stage}
+                        onChange={(e) =>
+                          updateScript(row.id, "stage", e.target.value)
+                        }
+                      >
+                        {crmJourneyStages.map((s) => (
+                          <option key={s} value={s}>
+                            {s}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                    <td>
+                      <input
+                        className="kaizen-input"
+                        value={row.channel}
+                        onChange={(e) =>
+                          updateScript(row.id, "channel", e.target.value)
+                        }
+                      />
+                    </td>
+                    <td>
+                      <textarea
+                        className="kaizen-area"
+                        rows={3}
+                        value={row.content}
+                        onChange={(e) =>
+                          updateScript(row.id, "content", e.target.value)
+                        }
+                      />
+                    </td>
+                    <td>
+                      <RowActions>
+                        <button
+                          type="button"
+                          className="bcg-del"
+                          onClick={() =>
+                            setScripts((prev) =>
+                              prev.filter((r) => r.id !== row.id)
+                            )
+                          }
+                          disabled={scripts.length <= 1}
+                        >
+                          Xóa
+                        </button>
+                      </RowActions>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+  );
+
+  if (scriptsOnly) return scriptPanel;
 
   return (
     <section id="crm">
@@ -376,105 +478,7 @@ export default function CrmCare() {
         </div>
       )}
 
-      {tab === "scripts" && (
-        <div className="crm-panel">
-          <button
-            type="button"
-            onClick={() =>
-              setScripts((prev) => [
-                {
-                  id: newId(),
-                  name: "Kịch bản mới",
-                  stage: "Hiểu",
-                  channel: "Zalo",
-                  content: "",
-                },
-                ...prev,
-              ])
-            }
-          >
-            + Thêm kịch bản
-          </button>
-          <div className="scroll" style={{ marginTop: 12 }}>
-            <table className="kaizen-table crm-table">
-              <thead>
-                <tr>
-                  <th>Tên</th>
-                  <th>Giai đoạn</th>
-                  <th>Kênh</th>
-                  <th>Nội dung thoại</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {scripts.map((row) => (
-                  <tr key={row.id}>
-                    <td>
-                      <input
-                        className="kaizen-input"
-                        value={row.name}
-                        onChange={(e) =>
-                          updateScript(row.id, "name", e.target.value)
-                        }
-                      />
-                    </td>
-                    <td>
-                      <select
-                        className="kaizen-select"
-                        value={row.stage}
-                        onChange={(e) =>
-                          updateScript(row.id, "stage", e.target.value)
-                        }
-                      >
-                        {crmJourneyStages.map((s) => (
-                          <option key={s} value={s}>
-                            {s}
-                          </option>
-                        ))}
-                      </select>
-                    </td>
-                    <td>
-                      <input
-                        className="kaizen-input"
-                        value={row.channel}
-                        onChange={(e) =>
-                          updateScript(row.id, "channel", e.target.value)
-                        }
-                      />
-                    </td>
-                    <td>
-                      <textarea
-                        className="kaizen-area"
-                        rows={3}
-                        value={row.content}
-                        onChange={(e) =>
-                          updateScript(row.id, "content", e.target.value)
-                        }
-                      />
-                    </td>
-                    <td>
-                      <RowActions>
-                        <button
-                          type="button"
-                          className="bcg-del"
-                          onClick={() =>
-                            setScripts((prev) =>
-                              prev.filter((r) => r.id !== row.id)
-                            )
-                          }
-                          disabled={scripts.length <= 1}
-                        >
-                          Xóa
-                        </button>
-                      </RowActions>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
+      {tab === "scripts" && scriptPanel}
 
       {tab === "quotes" && (
         <div className="crm-panel">

@@ -1,0 +1,35 @@
+.tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  border-bottom: 1px solid #dbe2e8;
+  margin-bottom: 16px;
+  padding: 2px 2px 0;
+}
+
+.tabs button {
+  flex-shrink: 0;
+  margin: 0;
+  padding: 12px 20px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 8px 8px 0 0;
+  background: transparent;
+  color: #475569;
+  white-space: nowrap;
+}
+
+.tabs button:hover {
+  background: #f1f5f9;
+}
+
+.tabs button[aria-selected="true"] {
+  border-bottom-color: #f41424;
+  background: #fff1f2;
+  color: #c81020;
+}
+
+.tabs button:focus-visible {
+  outline: 2px solid #c81020;
+  outline-offset: -2px;
+}
