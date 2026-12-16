@@ -8,6 +8,7 @@ import styles from "./RegionalSalesMap.module.css";
 type Data = { rows: RegionalRecord[]; counts: Record<string, number>; unmatched: number };
 const fmt = (value: number) => value.toLocaleString("vi-VN", { maximumFractionDigits: 2 });
 const money = (value: number | null) => value === null ? "Chưa nhập" : `${fmt(value)} tr`;
+const compact = (value: number) => value >= 1000 ? `${fmt(value / 1000)}k` : fmt(value);
 const currentMonth = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Ho_Chi_Minh", year: "numeric", month: "2-digit" }).format(new Date());
 function Trend({ current, previous }: { current: number | null; previous: number | null }) {
   const trend = revenueChange(current, previous);
@@ -21,8 +22,11 @@ function Trend({ current, previous }: { current: number | null; previous: number
 export default function RegionalSalesMap() {
   const [month, setMonth] = useState("2027-01");
   const [selected, setSelected] = useState("01");
+  const [hovered, setHovered] = useState<string | null>(null);
+  const [focused, setFocused] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const [metric, setMetric] = useState<"customers" | "revenue">("customers");
+  const [metric, setMetric] = useState<"customers" | "revenue">("revenue");
+  const [zoom, setZoom] = useState(1);
   const [data, setData] = useState<Data>({ rows: [], counts: {}, unmatched: 0 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -55,9 +59,35 @@ export default function RegionalSalesMap() {
   }), [data, month, lastMonth]);
   const selectedRow = rows.find((row) => row.code === selected)!;
   const visible = rows.filter((row) => row.name.toLocaleLowerCase("vi").includes(query.toLocaleLowerCase("vi")));
-  const maximum = Math.max(1, ...rows.map((row) => metric === "customers" ? row.customers : row.revenue ?? 0));
+  const maximumRevenue = Math.max(0, ...rows.map((row) => row.revenue ?? 0));
   const entered = rows.filter((row) => row.revenue !== null);
   const totalRevenue = entered.reduce((sum, row) => sum + row.revenue!, 0);
+  const mapLabels = useMemo(() => {
+    const labels = shapes.map((province) => {
+      const row = rows.find((entry) => entry.code === province.code)!;
+      const value = metric === "customers" ? row.customers : row.revenue;
+      const text = loading || error || value === null ? "—" : compact(value);
+      return { ...province, x: province.center[0], y: province.center[1], text, width: Math.max(26, text.length * 6 + 12) };
+    });
+    // Separate nearby labels while retaining leader lines to their provinces.
+    for (let iteration = 0; iteration < 100; iteration++) {
+      let overlap = false;
+      for (let i = 0; i < labels.length; i++) for (let j = i + 1; j < labels.length; j++) {
+        const a = labels[i], b = labels[j];
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const requiredX = (a.width + b.width) / 2 + 3;
+        if (Math.abs(dx) < requiredX && Math.abs(dy) < 20) {
+          overlap = true;
+          const push = (20 - Math.abs(dy)) / 2 + 0.2;
+          const direction = dy >= 0 ? 1 : -1;
+          a.y -= push * direction; b.y += push * direction;
+        }
+      }
+      for (const label of labels) label.y = Math.max(18, Math.min(600, label.y));
+      if (!overlap) break;
+    }
+    return labels;
+  }, [rows, metric, loading, error]);
 
   function edit(code = selected) {
     const row = data.rows.find((entry) => entry.province_code === code && entry.month === month);
@@ -93,9 +123,6 @@ export default function RegionalSalesMap() {
       <label>Tháng <input type="month" min="2000-01" max="2099-12" value={month} onChange={(event) => {
         if (/^20\d{2}-(0[1-9]|1[0-2])$/.test(event.target.value)) setMonth(event.target.value);
       }} /></label>
-      <label>Bản đồ theo <select value={metric} onChange={(event) => setMetric(event.target.value as typeof metric)}>
-        <option value="customers">Số khách hàng</option><option value="revenue">Doanh số tháng</option>
-      </select></label>
       <label>Tìm tỉnh/thành <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Tên tỉnh/thành…" /></label>
       <button type="button" disabled={loading} onClick={() => setReload((previous) => previous + 1)}>Làm mới</button>
     </div>
@@ -108,34 +135,53 @@ export default function RegionalSalesMap() {
     </div>
     <div className={styles.layout}>
       <div className={styles.mapPanel}>
-        <svg viewBox="0 0 600 700" className={styles.map} role="group" aria-label={`Bản đồ Việt Nam theo ${metric === "customers" ? "khách hàng" : "doanh số"}`}>
-          <rect width="600" height="700" fill="#fafcfd" />
+        <div className={styles.mapToolbar}>
+          <div className={styles.metricToggle} role="group" aria-label="Thông số hiển thị trên bản đồ">
+            <button type="button" aria-pressed={metric === "customers"} onClick={() => setMetric("customers")}>Số khách hàng</button>
+            <button type="button" aria-pressed={metric === "revenue"} onClick={() => setMetric("revenue")}>Doanh số</button>
+          </div>
+          <div>
+            <button type="button" aria-label="Thu nhỏ bản đồ" disabled={zoom <= 1} onClick={() => setZoom((value) => Math.max(1, value - 0.25))}>−</button>
+            <span>{Math.round(zoom * 100)}%</span>
+            <button type="button" aria-label="Phóng to bản đồ" disabled={zoom >= 2} onClick={() => setZoom((value) => Math.min(2, value + 0.25))}>+</button>
+            <button type="button" onClick={() => setZoom(1)}>Toàn cảnh</button>
+          </div>
+        </div>
+        <p className={styles.mapCaption}>{metric === "customers" ? "Số khách hàng trên từng tỉnh" : "Doanh số từng tỉnh (triệu đồng)"}</p>
+        <div className={styles.mapViewport}>
+        <svg viewBox="15 5 570 610" className={styles.map} style={{ width: `${zoom * 100}%`, height: `${zoom * 100}%` }} role="group" aria-label={`Bản đồ Việt Nam tô màu theo doanh số tháng ${month}, hiển thị ${metric === "customers" ? "khách hàng" : "doanh số"}`}>
+          <rect x="15" y="5" width="570" height="610" fill="#fafcfd" />
           {shapes.map((province) => {
             const row = rows.find((entry) => entry.code === province.code)!;
-            const value = metric === "customers" ? row.customers : row.revenue ?? 0;
-            const fill = loading || error || !value ? "#e8edf0" : `hsl(200 28% ${85 - Math.sqrt(value / maximum) * 48}%)`;
+            const fill = loading || error || row.revenue === null ? "#e8edf0" : `hsl(210 70% ${95 - Math.sqrt(row.revenue / (maximumRevenue || 1)) * 60}%)`;
             return <path key={province.code} d={province.path} fill={fill} fillRule="evenodd" className={styles.province}
               data-active={selected === province.code} role="button" tabIndex={0} aria-pressed={selected === province.code}
               aria-label={`${province.name}: ${loading || error ? "chưa tải dữ liệu" : `${row.customers} khách; doanh số ${money(row.revenue)}`}`}
+              onMouseEnter={() => setHovered(province.code)} onMouseLeave={() => setHovered(null)}
+              onFocus={(event) => { if (event.currentTarget.matches(":focus-visible")) setFocused(province.code); }} onBlur={() => setFocused(null)}
               onClick={() => setSelected(province.code)} onKeyDown={(event) => {
                 if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setSelected(province.code); }
               }}>
               <title>{province.name}{!loading && !error ? ` · ${row.customers} khách · ${money(row.revenue)}` : ""}</title>
             </path>;
           })}
-          {!loading && !error && shapes.filter((province) => {
-            const row = rows.find((entry) => entry.code === province.code)!;
-            return (metric === "customers" ? row.customers : row.revenue ?? 0) > 0;
-          }).map((province) => {
-            const row = rows.find((entry) => entry.code === province.code)!;
-            const value = metric === "customers" ? row.customers : row.revenue!;
-            return <g key={province.code} transform={`translate(${province.center[0]}, ${province.center[1]})`} pointerEvents="none">
-              <circle r="13" fill="#fff" stroke="#374151" /><text textAnchor="middle" dy="4" fontSize="10" fill="#111">{value >= 1000 ? `${fmt(value / 1000)}k` : fmt(value)}</text>
-            </g>;
-          })}
+          <g pointerEvents="none" aria-hidden="true">
+            {mapLabels.filter((label) => label.code === (hovered ?? focused) && Math.hypot(label.x - label.center[0], label.y - label.center[1]) > 4).map((label) => (
+              <line key={label.code} x1={label.center[0]} y1={label.center[1]} x2={label.x} y2={label.y} stroke="#64748b" strokeWidth="0.7" />
+            ))}
+            {mapLabels.filter((label) => label.code === (hovered ?? focused)).map((label) => <g key={label.code} transform={`translate(${label.x}, ${label.y})`}>
+              <rect x={-label.width / 2} y="-8.5" width={label.width} height="17" rx="5" fill="#fff" stroke={selected === label.code ? "#ed1c24" : "#94a3b8"} strokeWidth="0.8" />
+              <text textAnchor="middle" dy="3.5" fontSize="9.5" fontWeight="600" fill="#111">{label.text}</text>
+            </g>)}
+          </g>
         </svg>
-        <p className={styles.legend}>Màu đậm: {metric === "customers" ? "nhiều khách hàng hơn" : "doanh số cao hơn"}. Bấm vào tỉnh để xem chi tiết.</p>
-        <p className={styles.source}>Dữ liệu hình học: <a href="https://github.com/truongdinh018/GeoVN" target="_blank" rel="noreferrer">GeoVN</a> · <a href="/vietnam-map-source.txt" target="_blank" rel="noreferrer">Nguồn bản đồ</a>.</p>
+        </div>
+        <div className={styles.colorLegend} aria-label="Thang màu doanh số">
+          <span>Doanh số tháng {month}:</span>
+          <span className={styles.colorScale}><span>0</span><span className={styles.colorRamp} aria-hidden="true" /><span>{loading || error ? "—" : money(maximumRevenue)}</span></span>
+          <span className={styles.noData}><i aria-hidden="true" /> Chưa nhập</span>
+        </div>
+        <p className={styles.legend}>Rê chuột vào tỉnh để hiện số liệu, hoặc dùng phím Tab để chọn tỉnh. {metric === "customers" ? "0 = chưa có khách trong danh bạ hoặc số liệu tháng." : "— = chưa nhập doanh số; 0 = đã nhập doanh số bằng 0. Đơn vị: triệu đồng."} Màu càng đậm, doanh số tháng đang chọn càng cao; màu xám là chưa nhập doanh số. Bấm vào tỉnh để xem chi tiết.</p>
       </div>
       <div className={styles.details}>
         <div className={styles.provinceHeading}><h3>{selectedRow.name}</h3><button type="button" disabled={loading || !!error} onClick={() => edit()}>Nhập / Sửa</button></div>
