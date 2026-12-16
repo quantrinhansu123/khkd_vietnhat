@@ -36,6 +36,7 @@ const QUARTER_DEFAULTS: Record<Quarter, WeightMap> = {
   Q3: { "Tài chính": 30, "Khách hàng": 30, "Quy trình": 25, "Phát triển nhân sự": 15 },
   Q4: { "Tài chính": 35, "Khách hàng": 25, "Quy trình": 20, "Phát triển nhân sự": 20 },
 };
+const LOCAL_WEIGHTS_KEY = "bsc-quarter-weights";
 
 function donutFromWeights(weights: WeightMap): string {
   const total = PERSPECTIVES.reduce((s, p) => s + (weights[p] || 0), 0);
@@ -133,7 +134,23 @@ export default function KpiBoard() {
         setBaselineWeights(loaded);
         setReady(true);
       } catch {
-        setMessage("Không tải được trọng số đã lưu.");
+        try {
+          const stored = localStorage.getItem(LOCAL_WEIGHTS_KEY);
+          if (stored) {
+            const weights = JSON.parse(stored) as Record<Quarter, WeightMap>;
+            const valid = QUARTERS.every(({ id }) => {
+              const values = PERSPECTIVES.map((perspective) => weights?.[id]?.[perspective]);
+              return values.every((value) => Number.isFinite(value) && value >= 0 && value <= 100)
+                && Math.abs(values.reduce((sum, value) => sum + value, 0) - 100) < 0.001;
+            });
+            if (valid) {
+              setQuarterWeights(weights);
+              setBaselineWeights(weights);
+            }
+          }
+        } catch {
+          setMessage("Không đọc được trọng số đã lưu trên trình duyệt.");
+        }
       } finally {
         setLoadingWeights(false);
       }
@@ -144,6 +161,13 @@ export default function KpiBoard() {
     setSaving(true);
     setMessage("");
     try {
+      if (!ready) {
+        localStorage.setItem(LOCAL_WEIGHTS_KEY, JSON.stringify(quarterWeights));
+        setBaselineWeights(quarterWeights);
+        setDirty(false);
+        setMessage("Đã lưu trọng số trên trình duyệt này.");
+        return;
+      }
       const response = await fetch("/api/bsc-weights", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -321,11 +345,11 @@ export default function KpiBoard() {
         </section>
       )}
       <div className="cf-toolbar" style={{ marginTop: 14 }}>
-        <button type="button" onClick={() => void saveWeights()} disabled={!ready || !dirty || saving}>
-          {saving ? "Đang lưu…" : "Lưu trọng số"}
+        <button type="button" onClick={() => void saveWeights()} disabled={loadingWeights || !dirty || saving}>
+          {saving ? "Đang lưu…" : "Lưu tỷ trọng"}
         </button>
         <span role="status">{message || (dirty ? "Có thay đổi chưa lưu." : "")}</span>
-        {!loadingWeights && !ready && <span>Bạn có thể kéo thanh để mô phỏng. Lưu trọng số hiện không khả dụng.</span>}
+        {!loadingWeights && !ready && <span>Tỷ trọng được lưu trên trình duyệt này.</span>}
       </div>
 
     </section>
