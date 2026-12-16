@@ -81,6 +81,7 @@ function allocateWeight(
 
 export default function KpiBoard() {
   const [ready, setReady] = useState(false);
+  const [loadingWeights, setLoadingWeights] = useState(true);
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [message, setMessage] = useState("");
@@ -93,7 +94,7 @@ export default function KpiBoard() {
   }, [simulationQuarter]);
   function openQuarter(quarter: Quarter) {
     setSelected(quarter);
-    if (ready && !saving) setSimulationQuarter(quarter);
+    if (!loadingWeights && !saving) setSimulationQuarter(quarter);
   }
   const [resourceItems, setResourceItems] = useState<Record<string, string[]> | null>(null);
   const [resourceError, setResourceError] = useState(false);
@@ -132,7 +133,9 @@ export default function KpiBoard() {
         setBaselineWeights(loaded);
         setReady(true);
       } catch {
-        setMessage("Không tải được trọng số từ Supabase.");
+        setMessage("Không tải được trọng số đã lưu.");
+      } finally {
+        setLoadingWeights(false);
       }
     })();
   }, []);
@@ -230,7 +233,7 @@ export default function KpiBoard() {
                         </span>
                         <input
                           type="range"
-                          disabled={!ready || saving}
+                          disabled={loadingWeights || saving}
                           min={0}
                           max={100}
                           step={1}
@@ -256,7 +259,7 @@ export default function KpiBoard() {
                   })}
                 </div>
               </div>
-              <button type="button" disabled={!ready || saving} onClick={(event) => { event.stopPropagation(); openQuarter(q.id); }}
+              <button type="button" disabled={loadingWeights || saving} onClick={(event) => { event.stopPropagation(); openQuarter(q.id); }}
                 onKeyDown={(event) => event.stopPropagation()} style={{ marginTop: 16 }}>
                 Xem chi tiết đầu tư và KPI
               </button>
@@ -322,6 +325,7 @@ export default function KpiBoard() {
           {saving ? "Đang lưu…" : "Lưu trọng số"}
         </button>
         <span role="status">{message || (dirty ? "Có thay đổi chưa lưu." : "")}</span>
+        {!loadingWeights && !ready && <span>Bạn có thể kéo thanh để mô phỏng. Lưu trọng số hiện không khả dụng.</span>}
       </div>
 
     </section>
