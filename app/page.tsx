@@ -1,6 +1,7 @@
 ﻿import CostOverview from "@/components/CostOverview";
 import OverviewTargets from "@/components/OverviewTargets";
 import { overview } from "@/lib/data";
+import RegionalSalesMap from "@/components/RegionalSalesMap";
 
 export default function OverviewPage() {
   return (
@@ -21,6 +22,7 @@ export default function OverviewPage() {
 
         <CostOverview />
       </div>
+      <RegionalSalesMap />
     </>
   );
 }

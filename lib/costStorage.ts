@@ -1,5 +1,8 @@
 import { digitalCost } from "@/lib/data";
 
+export const financeCategories = ["Thuế", "Nhân sự", "Hàng hóa", "Vận hành", "Marketing", "Đầu tư"] as const;
+export type FinanceCategory = typeof financeCategories[number];
+
 export type CostDetail = {
   id: string;
   name: string;
@@ -12,9 +15,22 @@ export type CostRow = {
   item: string;
   yearly: number;
   monthly: number | null;
+  category?: FinanceCategory;
   note?: string;
   details?: CostDetail[];
 };
+
+export function costCategory(cost: Pick<CostRow, "item" | "monthly" | "category">): FinanceCategory {
+  if (cost.category) return cost.category;
+  const original = cost.item.split("(")[0].toLocaleLowerCase("vi").normalize("NFC");
+  const name = original.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d");
+  if (/(^|\s)thuế(\s|$)|\bvat\b|\b(tndn|tncn)\b/.test(original)) return "Thuế";
+  if (/nhan su|luong|bao hiem|phu cap|thuong/.test(name)) return "Nhân sự";
+  if (/hang hoa|nguyen (vat )?lieu|gia von|nhap hang|ton kho|san pham/.test(name)) return "Hàng hóa";
+  if (/marketing|quang cao|tiep thi|seo|noi dung/.test(name)) return "Marketing";
+  if (cost.monthly === null || /dau tu|tai san|may moc/.test(name)) return "Đầu tư";
+  return "Vận hành";
+}
 
 export const COST_STORAGE_KEY = "khkd-costs-v1";
 export const MONTHLY_COST_STORAGE_KEY = "khkd-monthly-cost-allocation-v1";
@@ -95,6 +111,7 @@ export function isValidCostRows(data: unknown): data is CostRow[] {
         typeof r.id === "string" &&
         typeof r.item === "string" &&
         typeof r.yearly === "number" &&
+        (r.category === undefined || financeCategories.includes(r.category)) &&
         Number.isFinite(r.yearly) &&
         r.yearly >= 0 &&
         (r.note === undefined || typeof r.note === "string") &&

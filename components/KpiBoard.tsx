@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { resourcePillars } from "@/lib/data";
+import KpiInvestment from "@/components/KpiInvestment";
+import investmentStyles from "./KpiInvestment.module.css";
 
 type Perspective = (typeof PERSPECTIVES)[number];
 type WeightMap = Record<Perspective, number>;
@@ -56,7 +58,7 @@ function allocateWeight(
   perspective: Perspective,
   raw: number
 ): WeightMap {
-  const target = Math.max(0, Math.min(100, Math.round(raw)));
+  const target = Math.max(0, Math.min(100, Math.round(Number.isFinite(raw) ? raw : 0)));
   const othersOld = PERSPECTIVES.filter((p) => p !== perspective).reduce(
     (s, p) => s + (weights[p] || 0),
     0
@@ -64,18 +66,15 @@ function allocateWeight(
   const othersNew = 100 - target;
   const next = { ...weights };
   next[perspective] = target;
-  for (const p of PERSPECTIVES) {
-    if (p === perspective) continue;
-    if (othersOld <= 0) {
-      next[p] = Math.round((othersNew / 3) * 10) / 10;
-    } else {
-      next[p] = Math.round(((weights[p] / othersOld) * othersNew) * 10) / 10;
-    }
-  }
-  const sum = PERSPECTIVES.reduce((s, p) => s + next[p], 0);
-  const diff = Math.round((100 - sum) * 10) / 10;
-  if (diff !== 0) {
-    next[perspective] = Math.max(0, Math.round((next[perspective] + diff) * 10) / 10);
+  const portions = PERSPECTIVES.filter((p) => p !== perspective).map((p) => {
+    const exact = othersOld > 0 ? weights[p] / othersOld * othersNew * 10 : othersNew * 10 / 3;
+    return { perspective: p, units: Math.floor(exact), remainder: exact - Math.floor(exact) };
+  });
+  let remaining = Math.round(othersNew * 10) - portions.reduce((sum, portion) => sum + portion.units, 0);
+  portions.sort((a, b) => b.remainder - a.remainder);
+  for (const portion of portions) {
+    if (remaining > 0) { portion.units++; remaining--; }
+    next[portion.perspective] = portion.units / 10;
   }
   return next;
 }
@@ -86,6 +85,16 @@ export default function KpiBoard() {
   const [dirty, setDirty] = useState(false);
   const [message, setMessage] = useState("");
   const [selected, setSelected] = useState<Quarter | null>(null);
+  const [simulationQuarter, setSimulationQuarter] = useState<Quarter | null>(null);
+  const [baselineWeights, setBaselineWeights] = useState(QUARTER_DEFAULTS);
+  const investmentDialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (simulationQuarter) investmentDialog.current?.showModal();
+  }, [simulationQuarter]);
+  function openQuarter(quarter: Quarter) {
+    setSelected(quarter);
+    if (ready && !saving) setSimulationQuarter(quarter);
+  }
   const [resourceItems, setResourceItems] = useState<Record<string, string[]> | null>(null);
   const [resourceError, setResourceError] = useState(false);
 
@@ -118,7 +127,9 @@ export default function KpiBoard() {
       try {
         const response = await fetch("/api/bsc-weights", { cache: "no-store" });
         if (!response.ok) throw new Error();
-        setQuarterWeights(await response.json());
+        const loaded = await response.json();
+        setQuarterWeights(loaded);
+        setBaselineWeights(loaded);
         setReady(true);
       } catch {
         setMessage("Không tải được trọng số từ Supabase.");
@@ -136,6 +147,7 @@ export default function KpiBoard() {
         body: JSON.stringify(quarterWeights),
       });
       if (!response.ok) throw new Error();
+      setBaselineWeights(quarterWeights);
       setDirty(false);
       setMessage("Đã lưu trọng số trên Supabase.");
     } catch {
@@ -161,7 +173,7 @@ export default function KpiBoard() {
   return (
     <section id="kpi">
       <h2>03 / Bảng điểm BSC và KPI</h2>
-      <p>Chọn một quý để xem chi tiết các nguồn lực. Kéo thanh để chỉnh trọng số viễn cảnh.</p>
+      <p>Bấm vào một quý để xem bảng mô phỏng đầu tư và tác động lên KPI. Kéo thanh để chỉnh trọng số viễn cảnh.</p>
 
       <div className="kpi-quarter-grid">
         {QUARTERS.map((q) => {
@@ -176,15 +188,16 @@ export default function KpiBoard() {
               key={q.id}
               role="button"
               tabIndex={0}
-              onClick={() => setSelected(q.id)}
+              onClick={() => openQuarter(q.id)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") {
                   e.preventDefault();
-                  setSelected(q.id);
+                  openQuarter(q.id);
                 }
               }}
               aria-expanded={active}
-              aria-controls={active ? "kpi-resource-details" : undefined}
+              aria-haspopup="dialog"
+              aria-controls="kpi-investment-dialog"
             >
               <div className="kpi-quarter-head">
                 <h3>{q.label}</h3>
@@ -243,10 +256,26 @@ export default function KpiBoard() {
                   })}
                 </div>
               </div>
+              <button type="button" disabled={!ready || saving} onClick={(event) => { event.stopPropagation(); openQuarter(q.id); }}
+                onKeyDown={(event) => event.stopPropagation()} style={{ marginTop: 16 }}>
+                Xem chi tiết đầu tư và KPI
+              </button>
             </div>
           );
         })}
       </div>
+      <dialog id="kpi-investment-dialog" ref={investmentDialog} className={investmentStyles.dialog} aria-labelledby="kpi-investment-title"
+        onClose={() => setSimulationQuarter(null)}>
+        <div className={investmentStyles.close}><button type="button" onClick={() => investmentDialog.current?.close()}>Đóng</button></div>
+        {simulationQuarter && <KpiInvestment key={simulationQuarter} quarter={QUARTERS.find((quarter) => quarter.id === simulationQuarter)!.label}
+          baselineWeights={baselineWeights[simulationQuarter]} weights={quarterWeights[simulationQuarter]} allocate={allocateWeight}
+          onApply={(weights) => {
+            setQuarterWeights((previous) => ({ ...previous, [simulationQuarter]: { ...weights } }));
+            setDirty(true);
+            setMessage("");
+            investmentDialog.current?.close();
+          }} />}
+      </dialog>
       {selected && (
         <section id="kpi-resource-details" aria-labelledby="kpi-resource-heading">
           <h3 id="kpi-resource-heading">

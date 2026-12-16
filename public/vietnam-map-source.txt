@@ -1,0 +1,5 @@
+Province geometry source: https://github.com/truongdinh018/GeoVN/blob/main/data/provinces.geojson
+Upstream: https://github.com/thanglequoc/vietnamese-provinces-database
+Administrative reference geometry from Vietnam Natural Resources, Environment and Cartography Publishing House / Bando.com.vn.
+Downloaded: 2026-12-16. Simplified SVG coordinates projected from supplied GeoJSON.
+For business visualization; not a legal boundary reference.

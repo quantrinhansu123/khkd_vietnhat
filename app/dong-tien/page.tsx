@@ -1,5 +1,5 @@
-import CashFlowScenarios from "@/components/CashFlowScenarios";
+import FinanceOverview from "@/components/FinanceOverview";
 
 export default function CashFlowPage() {
-  return <CashFlowScenarios />;
+  return <FinanceOverview />;
 }

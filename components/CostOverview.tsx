@@ -6,6 +6,8 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import CostDetailModal from "@/components/CostDetailModal";
 import {
   allocatedExpense,
+  costCategory,
+  financeCategories,
   defaultCostRows,
   detailsFor,
   loadCostRows,
@@ -15,6 +17,7 @@ import {
   validDetails,
   type CostRow,
   type CostMonth,
+  type FinanceCategory,
 } from "@/lib/costStorage";
 
 const fmt = (value: number) =>
@@ -145,6 +148,7 @@ export default function CostOverview() {
         ...editingExpense,
         id, item, yearly, monthly: data.get("kind") === "one-off" ? null : yearly / 12,
         note: String(data.get("note") ?? "").trim(),
+        category: data.get("category") as FinanceCategory,
       };
       const nextRows = editingExpense ? rows.map((row) => row.id === id ? cost : row) : [...rows, cost];
       const nextMonths = saved.map((entry, i) => i === index
@@ -234,6 +238,9 @@ export default function CostOverview() {
         <form key={editingExpense?.id ?? "new"} onSubmit={addMonthlyCost}>
           <h3 id="monthly-entry-title">{editingExpense ? "Sửa khoản chi" : "Thêm khoản chi"} · Tháng {selectedPeriod}</h3>
           <p><label>Khoản mục <input className="kaizen-input" name="item" defaultValue={editingExpense?.item} required autoFocus /></label></p>
+          <p><label>Nhóm tài chính <select className="kaizen-select" name="category" defaultValue={editingExpense ? costCategory(editingExpense) : "Vận hành"}>
+            {financeCategories.map((category) => <option key={category} value={category}>{category}</option>)}
+          </select></label></p>
           <p><label>Loại chi phí <select className="kaizen-select" name="kind" defaultValue={editingExpense?.monthly === null ? "one-off" : "recurring"}>
             <option value="recurring">Vận hành</option>
             <option value="one-off">Đầu tư một lần</option>
@@ -281,6 +288,7 @@ export default function CostOverview() {
           <thead>
             <tr>
               <th>Khoản mục</th>
+              <th>Nhóm tài chính</th>
               <th>Loại</th>
               {yearly && <><th>Ngân sách BQ tháng (tr)</th><th>Ngân sách năm (tr)</th></>}
               <th>Đã phân bổ · {periodLabel} (tr)</th>
@@ -291,6 +299,7 @@ export default function CostOverview() {
             {visibleRows.map((row) => !yearly ? (
               <tr key={row.id}>
                 <th scope="row">{row.item}{row.note && <div style={{ whiteSpace: "pre-wrap", fontWeight: 400, textTransform: "none" }}>{row.note}</div>}</th>
+                <td>{costCategory(row)}</td>
                 <td>{row.monthly === null ? "Đầu tư một lần" : "Vận hành"}</td>
                 <td>{fmt(periodAmount(row))}</td>
                 {period === "month" && <td><RowActions>
@@ -312,6 +321,10 @@ export default function CostOverview() {
                     onChange={(e) => update(row.id, { item: e.target.value })}
                   />
                 </td>
+                <td><select className="kaizen-select" aria-label={`Nhóm tài chính: ${row.item}`} value={costCategory(row)}
+                  onChange={(event) => update(row.id, { category: event.target.value as FinanceCategory })}>
+                  {financeCategories.map((category) => <option key={category} value={category}>{category}</option>)}
+                </select></td>
                 <td>
                   <select
                     className="kaizen-select"
@@ -379,7 +392,7 @@ export default function CostOverview() {
           <tfoot>
             <tr>
               <th scope="row">Tổng</th>
-              <td colSpan={yearly ? 3 : 1} />
+              <td colSpan={yearly ? 4 : 2} />
               <td>
                 <b>{fmt(total)}</b>
               </td>

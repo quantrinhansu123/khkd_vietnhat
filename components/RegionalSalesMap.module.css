@@ -1,0 +1,37 @@
+.section { margin-top: 24px; }
+.header, .toolbar, .provinceHeading { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.header h2 { margin: 0; }
+.header p { color: #666; margin: 8px 0 0; }
+.toolbar { justify-content: flex-start; margin: 20px 0; }
+.toolbar label { display: flex; align-items: center; gap: 8px; }
+.toolbar input, .toolbar select { border: 1px solid #cbd5e1; padding: 8px 10px; border-radius: 6px; background: #fff; color: #171717; }
+.overview { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+.overview > div { padding: 16px; border: 1px solid #e5e7eb; border-radius: 8px; }
+.overview small { color: #666; }
+.overview strong { display: block; font-size: 24px; margin-top: 6px; }
+.layout { display: grid; grid-template-columns: minmax(300px, 0.85fr) minmax(0, 1.5fr); gap: 24px; align-items: start; }
+.mapPanel { border: 1px solid #e5e7eb; border-radius: 10px; overflow: hidden; }
+.map { display: block; width: 100%; max-height: 760px; }
+.province { stroke: #fff; stroke-width: 0.7; cursor: pointer; transition: fill 180ms; vector-effect: non-scaling-stroke; }
+.province:hover, .province[data-active="true"] { stroke: #ed1c24; stroke-width: 2; }
+.province:focus-visible { stroke: #111; stroke-width: 3; outline: none; }
+.legend, .source { margin: 10px 16px; font-size: 12px; color: #666; }
+.provinceHeading h3 { margin: 0; font-size: 22px; }
+.metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0; }
+.metrics > div { padding: 12px; border: 1px solid #e5e7eb; border-radius: 8px; }
+.metrics dt { font-size: 13px; color: #666; }
+.metrics dd { margin: 6px 0; font-size: 20px; font-weight: 600; }
+.metrics small, .note, .muted { color: #666; font-size: 12px; }
+.note { line-height: 1.6; }
+.trend { display: block; white-space: nowrap; font-weight: 600; }
+.trend small { display: block; font-weight: 400; font-size: 12px; }
+.trend[data-direction="up"] { color: #17654a; }
+.trend[data-direction="down"] { color: #b4232b; }
+.tableScroll { max-height: 530px; overflow: auto; border: 1px solid #e5e7eb; border-radius: 8px; }
+.tableScroll table { font-size: 12px; }
+.tableScroll thead { position: sticky; top: 0; z-index: 1; }
+.tableScroll tr[data-selected="true"] td { background: #f0f5f7; }
+.tableScroll .provinceLink { background: none; color: #171717; border: 0; padding: 0; text-align: left; text-decoration: underline; font-size: inherit; }
+.tableScroll td { vertical-align: top; }
+@media (max-width: 1000px) { .layout { grid-template-columns: 1fr; } .map { max-height: 600px; } }
+@media (max-width: 600px) { .overview { grid-template-columns: 1fr; } .metrics { grid-template-columns: 1fr 1fr; } .toolbar label { flex-wrap: wrap; } }
